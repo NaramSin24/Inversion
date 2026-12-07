@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Inversión">
+<meta name="theme-color" content="#f3f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1513" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<title>Mi inversión</title>
+<style>
+:root{
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+  --bg:#f3f6f4;--card:#ffffff;--card2:#eaf0ec;--line:#dbe4de;--tx:#16211c;--mut:#66756d;
+  --ac:#1f6f5c;--ac2:#2f9478;--up:#2e7d32;--down:#c0392b;--warn:#b7791f;
+  --c1:#1f6f5c;--c2:#d0893a;--c3:#4f6bb0;--c4:#c9a227;--c5:#8e5bb5;--c6:#3b9fb0;--c7:#b5475a;--c8:#6b8e23
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0f1513;--card:#17201c;--card2:#1f2a25;--line:#2b3832;--tx:#e6efe9;--mut:#93a59b;--ac:#45b394;--ac2:#5cc7a8;--up:#5cbf69;--down:#e5735f}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx)}
+body{font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Arial,sans-serif;padding-bottom:calc(78px + var(--sab))}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + var(--sat)) 16px 8px;display:flex;align-items:center;justify-content:space-between}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+h2{font-size:17px;margin:0}
+h3{font-size:12px;margin:0;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+main{max-width:720px;margin:0 auto;padding:6px 14px 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.card+.card,.mt{margin-top:14px}
+.mut{color:var(--mut)}.small{font-size:12px}
+.num{font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.down{color:var(--down)}
+button{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+button:active{transform:scale(.98)}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+button.dan{color:var(--down)}
+button.sm{padding:6px 10px;font-size:13px}
+button.link{border:0;background:none;color:var(--ac);padding:4px 0}
+input,select{width:100%;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;font-size:16px}
+label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:12px 0 4px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>.fit{flex:0 0 auto}
+.between{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.wrap{flex-wrap:wrap}
+
+/* Patrimonio */
+#hero{background:linear-gradient(135deg,var(--ac),#14493d);color:#fff;border:0}
+#hero .big{font-size:34px;font-weight:800;letter-spacing:-.02em;margin:2px 0}
+#hero .sub{opacity:.9;font-size:14px}
+#hero .mix{display:flex;height:8px;border-radius:99px;overflow:hidden;background:#ffffff33;margin-top:12px}
+#hero .mix i{display:block;height:100%}
+#hero .leg{display:flex;gap:14px;margin-top:6px;font-size:12px;opacity:.95;flex-wrap:wrap}
+
+/* Activos */
+.as{padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.as:last-child{border-bottom:0}
+.as .top{display:flex;gap:10px;align-items:center}
+.dot{width:12px;height:12px;border-radius:4px;flex:0 0 auto}
+.as .nm{flex:1;min-width:0}
+.as .nm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.as .nm span{font-size:12px;color:var(--mut)}
+.as .vl{text-align:right}
+.as .vl b{display:block}
+.as .vl span{font-size:12px}
+.wbar{position:relative;height:8px;background:var(--card2);border-radius:99px;margin-top:8px}
+.wbar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+.wbar b{position:absolute;top:-2px;bottom:-2px;background:var(--ac);opacity:.18;border-radius:3px}
+.wbar em{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--tx);border-radius:2px}
+.wtxt{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:4px}
+.ok{color:var(--up);font-weight:700}.fuera{color:var(--warn);font-weight:700}
+.aviso{background:#b7791f22;border:1px solid #b7791f55;color:var(--tx);border-radius:10px;padding:8px 10px;font-size:13px;margin-top:8px}
+
+/* Tablas */
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:12px;color:var(--mut);font-weight:600}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+
+/* Simulador */
+.esc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.esc div{background:var(--card2);border-radius:12px;padding:10px 4px;text-align:center;min-width:0}
+.esc b{display:block;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.esc span{font-size:11px;color:var(--mut)}
+.esc .n{outline:2px solid var(--ac)}
+svg text{fill:var(--mut);font-size:10px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--ac)}
+
+/* Navegación y hojas */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + var(--sab))}
+nav button{flex:1;background:transparent;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:6px 2px}
+nav button .i{font-size:20px;line-height:1}
+nav button.on{color:var(--ac)}
+.view{display:none}.view.on{display:block}
+.modal{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:20}
+.modal.on{display:flex}
+.sheet{background:var(--bg);border-radius:18px 18px 0 0;width:100%;max-width:600px;max-height:92vh;overflow:auto;padding:16px 16px calc(18px + var(--sab))}
+.shead{display:flex;align-items:center;gap:8px;margin-bottom:6px}.shead h2{flex:1}
+#toast{position:fixed;left:50%;bottom:calc(90px + var(--sab));transform:translateX(-50%);background:#1f6f5c;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:40;display:none;max-width:90vw;text-align:center}
+#toast.err{background:#9b2c2c}
+</style>
+</head>
+<body>
+<header><h1>Mi inversión</h1><span class="mut small" id="actTxt"></span></header>
+
+<main>
+  <!-- CARTERA -->
+  <section id="vCar" class="view on">
+    <div class="card" id="hero"></div>
+    <div class="card mt" id="mesCard" style="cursor:pointer"></div>
+    <div class="between small mut" style="margin-top:10px;padding:0 4px"><span id="cotTxt"></span><button class="link fit" id="cotBtn">↻ Cotizaciones</button></div>
+    <div class="row mt"><button id="actualizar" class="pri">Actualizar valores</button><button id="addAct" class="fit">+ Inversión</button><button id="addCta" class="fit">+ Cuenta</button></div>
+    <div class="card mt"><div class="between"><h2>Núcleo indexado</h2><span class="mut small num" id="nucTot"></span></div><div id="nucleo"></div></div>
+    <div class="card" id="satCard"><div class="between"><h2>Satélite</h2><span class="mut small num" id="satTot"></span></div><div id="satelite"></div></div>
+    <div class="card"><div class="between"><h2>Cuentas y liquidez</h2><span class="mut small num" id="ctaTot"></span></div><div id="cuentas"></div></div>
+    <div class="card"><h2>Si vendieras hoy</h2><div id="impuestos" class="mt"></div></div>
+  </section>
+
+  <!-- APORTAR -->
+  <section id="vApo" class="view">
+    <div class="card">
+      <h2>Reparto de la aportación</h2>
+      <p class="mut small" style="margin:4px 0 0">Cuánto poner en cada ETF del núcleo para acercarte a tus pesos objetivo sin vender nada.</p>
+      <label for="apoImp">Tu aportación mensual (se guarda; cámbiala cuando quieras)</label>
+      <div class="row"><input id="apoImp" type="number" inputmode="decimal" placeholder="Ej.: 300"><span class="fit mut">€</span></div>
+      <div id="apoMes" class="mut small" style="margin-top:6px"></div>
+      <div id="apoRes" class="mt"></div>
+    </div>
+    <div class="card" id="planCard"><h2>Planes automáticos del satélite</h2><div id="planes" class="mt"></div></div>
+    <div class="card">
+      <div class="between"><h2>Historial de aportaciones</h2><button class="sm fit" id="addApo">+ Añadir</button></div>
+      <div id="historial" class="mt"></div>
+    </div>
+  </section>
+
+  <!-- SIMULAR -->
+  <section id="vSim" class="view">
+    <div class="card">
+      <h2>Simulador</h2>
+      <div class="row">
+        <div><label>Aportación mensual</label><input id="sNuc" type="number" inputmode="decimal"></div>
+        <div id="sSatBox"><label>Satélite cada mes</label><input id="sSat" type="number" inputmode="decimal" disabled></div>
+      </div>
+      <label>Rentabilidad anual de cada escenario (la pones tú)</label>
+      <div class="row">
+        <div><label style="margin-top:0;color:var(--down)">Malo (%)</label><input id="sMal" type="number" inputmode="decimal" step="0.5"></div>
+        <div><label style="margin-top:0;color:var(--ac)">Medio (%)</label><input id="sMed" type="number" inputmode="decimal" step="0.5"></div>
+        <div><label style="margin-top:0;color:var(--up)">Optimista (%)</label><input id="sOpt" type="number" inputmode="decimal" step="0.5"></div>
+      </div>
+      <label>Años: <b id="sAnosTxt"></b></label>
+      <input id="sAnos" type="range" min="1" max="40" step="1">
+      <div class="row">
+        <div><label>Inflación anual (%)</label><input id="sInf" type="number" inputmode="decimal" step="0.1"></div>
+        <div><label>Subida anual aportación (%)</label><input id="sSube" type="number" inputmode="decimal" step="0.5"></div>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--tx)"><input type="checkbox" id="sReal" style="width:auto"> Mostrar en euros de hoy (descontando la inflación)</label>
+      <label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--tx);margin-top:6px"><input type="checkbox" id="sCtas" style="width:auto"> Incluir las cuentas (a su interés)</label>
+    </div>
+    <div class="card">
+      <div class="esc" id="sEsc"></div>
+      <div id="sAport" class="mut small" style="margin-top:10px;text-align:center"></div>
+      <div id="sGraf" class="mt"></div>
+    </div>
+    <div class="card"><h3>Escenario medio, cada 5 años</h3><div id="sTabla" class="mt"></div></div>
+    <p class="mut small" style="padding:0 4px">Las rentabilidades son supuestos tuyos, no previsiones. Se aplican a toda la cartera; las cuentas (si las incluyes) crecen a su propio interés.</p>
+  </section>
+
+  <!-- AJUSTES -->
+  <section id="vAju" class="view">
+    <div class="card">
+      <h2>Copia de seguridad</h2>
+      <p class="mut small">Tus datos solo están en este móvil. Guarda una copia de vez en cuando (Archivos o iCloud Drive).</p>
+      <div class="row"><button id="bkExport">Guardar copia</button><button id="bkImport">Restaurar copia</button></div>
+      <input type="file" id="bkFile" accept=".json,application/json" style="display:none">
+      <button class="dan mt" id="resetAll">Borrar todo</button>
+    </div>
+    <div class="card">
+      <h2>Aviso</h2>
+      <p class="mut small">Herramienta de cálculo personal. Las rentabilidades futuras son supuestos, no previsiones, y nada de lo que muestra es una recomendación de inversión. La estimación de impuestos usa la escala estatal del ahorro (19 % a 30 %) y no tiene en cuenta otras ganancias o pérdidas del año.</p>
+    </div>
+    <div class="card"><h2>Versión</h2><p class="mut small">Versión <b id="verTxt"></b>.</p><button id="forzarAct">Buscar actualización</button></div>
+  </section>
+</main>
+
+<nav>
+  <button data-v="vCar" class="on"><span class="i">💼</span>Cartera</button>
+  <button data-v="vApo"><span class="i">➕</span>Aportar</button>
+  <button data-v="vSim"><span class="i">📈</span>Simular</button>
+  <button data-v="vAju"><span class="i">⚙️</span>Ajustes</button>
+</nav>
+
+<!-- Editar inversión -->
+<div class="modal" id="actModal"><div class="sheet">
+  <div class="shead"><h2 id="aTit">Inversión</h2><button class="sm fit" id="aClose">Cerrar</button></div>
+  <label>Nombre</label><input id="aNom" placeholder="S&P 500">
+  <div class="row"><div><label>Ticker</label><input id="aTic" autocapitalize="characters" placeholder="VUAA"></div><div><label>Símbolo en Yahoo</label><input id="aYah" autocapitalize="characters" placeholder="Automático"></div></div>
+  <div class="row"><div><label>ISIN</label><input id="aIsin" autocapitalize="characters"></div></div>
+  <div class="row"><div><label>Grupo</label><select id="aGru"><option value="nucleo">Núcleo indexado</option><option value="satelite">Satélite</option></select></div>
+    <div><label>Peso objetivo (%)</label><input id="aObj" type="number" inputmode="decimal" step="0.5"></div></div>
+  <label>Rango aceptable (%), opcional</label>
+  <div class="row"><input id="aMin" type="number" inputmode="decimal" step="0.5" placeholder="Desde"><span class="fit mut">a</span><input id="aMax" type="number" inputmode="decimal" step="0.5" placeholder="Hasta"></div>
+  <p class="mut small" style="margin:4px 0 0">Si pones rango y dejas vacío el objetivo, se usa el centro del rango.</p>
+  <div class="row"><div><label>Valor actual (€)</label><input id="aVal" type="number" inputmode="decimal"></div><div><label>Total invertido (€)</label><input id="aInv" type="number" inputmode="decimal"></div></div>
+  <div class="row"><div><label>Participaciones</label><input id="aPar" type="number" inputmode="decimal"></div><div><label>Plan automático (€/mes)</label><input id="aPlan" type="number" inputmode="decimal"></div></div>
+  <div class="row mt"><button class="dan fit" id="aDel">Borrar</button><button class="pri" id="aSave">Guardar</button></div>
+</div></div>
+
+<!-- Editar cuenta -->
+<div class="modal" id="ctaModal"><div class="sheet">
+  <div class="shead"><h2 id="cTit">Cuenta</h2><button class="sm fit" id="cClose">Cerrar</button></div>
+  <label>Nombre</label><input id="cNom" placeholder="Cuenta nómina, ahorro…">
+  <label>Banco</label><input id="cBan" placeholder="N26, BBVA…">
+  <div class="row"><div><label>Saldo (€)</label><input id="cSal" type="number" inputmode="decimal"></div><div><label>Interés TAE (%)</label><input id="cTae" type="number" inputmode="decimal" step="0.05"></div></div>
+  <div class="row mt"><button class="dan fit" id="cDel">Borrar</button><button class="pri" id="cSave">Guardar</button></div>
+</div></div>
+
+<!-- Actualizar todos los valores -->
+<div class="modal" id="updModal"><div class="sheet">
+  <div class="shead"><h2>Actualizar valores</h2><button class="sm fit" id="uClose">Cerrar</button></div>
+  <p class="mut small" style="margin-top:0">Copia los valores que ves en tu banco o bróker.</p>
+  <div id="updLista"></div>
+  <button class="pri mt" id="uSave" style="width:100%">Guardar</button>
+</div></div>
+
+<!-- Aportación manual -->
+<div class="modal" id="apoModal"><div class="sheet">
+  <div class="shead"><h2>Añadir aportación</h2><button class="sm fit" id="pClose">Cerrar</button></div>
+  <div class="row"><div><label>Fecha</label><input id="pFec" type="date"></div><div><label>Importe (€)</label><input id="pImp" type="number" inputmode="decimal"></div></div>
+  <label>Inversión</label><select id="pAct"></select>
+  <label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--tx)"><input type="checkbox" id="pSuma" style="width:auto" checked> Sumar al valor y a lo invertido</label>
+  <button class="pri mt" id="pSave" style="width:100%">Guardar</button>
+</div></div>
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nid=p=>p+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const p2=n=>String(n).padStart(2,'0');
+const hoyISO=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const fCorta=s=>s?(+s.slice(8))+' '+MESES[+s.slice(5,7)-1].slice(0,3)+' '+s.slice(0,4):'';
+const num=v=>{const n=parseFloat(String(v??'').replace(/\s/g,'').replace(',','.'));return isNaN(n)?0:n};
+const eur=(n,d)=>(+n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR',minimumFractionDigits:d??2,maximumFractionDigits:d??2});
+const eur0=n=>eur(n,0);
+const pct=(n,d)=>(+n||0).toLocaleString('es-ES',{minimumFractionDigits:d??1,maximumFractionDigits:d??1})+' %';
+const signo=n=>(n>0?'+':n<0?'−':'')+eur(Math.abs(n));
+function toast(m,err){const t=$('toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2400)}
+const COLORES=['--c1','--c2','--c3','--c4','--c5','--c6','--c7','--c8'];
+
+/* ---------- Datos (solo en este móvil) ---------- */
+const KEY='inversion_v1';
+const VACIO=()=>({activos:[],cuentas:[],aportes:[],sim:{nucleo:0,anos:20,inf:2.5,sube:0,real:false,ctas:false,mal:3,med:6,opt:9},act:''});
+let S=VACIO();
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.activos)S=Object.assign(VACIO(),j,{sim:Object.assign(VACIO().sim,j.sim||{})})}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No se pudo guardar en el móvil',1)}}
+const grupo=g=>S.activos.filter(a=>a.grupo===g);
+const suma=(arr,f)=>arr.reduce((s,x)=>s+(+f(x)||0),0);
+const colorDe=a=>`var(${COLORES[S.activos.indexOf(a)%COLORES.length]})`;
+const rentPorDefecto=a=>/oro|gold/i.test(a.nombre+' '+a.ticker)?4:a.grupo==='satelite'?8:7;
+
+/* ---------- Impuestos (escala estatal del ahorro) ---------- */
+const TRAMOS=[[6000,.19],[50000,.21],[200000,.23],[300000,.27],[Infinity,.30]];
+function impuesto(g){if(g<=0)return 0;let t=0,ant=0;for(const [lim,tipo] of TRAMOS){const b=Math.min(g,lim)-ant;if(b>0)t+=b*tipo;ant=lim;if(g<=lim)break}return t}
+
+/* ---------- Cartera ---------- */
+const rango=a=>a.objMin!==''&&a.objMin!=null&&a.objMax!==''&&a.objMax!=null;
+function estadoPeso(a,w){const obj=num(a.objetivo);
+  if(rango(a)){const mn=+a.objMin,mx=+a.objMax;
+    return `Rango ${String(mn).replace('.',',')}–${String(mx).replace('.',',')} % · `+(w<mn?`<span class="fuera">${pct(mn-w)} por debajo</span>`:w>mx?`<span class="fuera">${pct(w-mx)} por encima</span>`:'<span class="ok">✓ dentro</span>')}
+  return obj?'Objetivo '+pct(obj)+' · '+(w-obj>=0?'+':'−')+pct(Math.abs(w-obj)):'Sin objetivo'}
+function filaActivo(a,totGrupo){
+  const g=num(a.valor)-num(a.invertido),gp=num(a.invertido)?g*100/num(a.invertido):0,w=totGrupo?num(a.valor)*100/totGrupo:0,obj=num(a.objetivo);
+  return `<div class="as" data-a="${a.id}"><div class="top"><span class="dot" style="background:${colorDe(a)}"></span>
+    <div class="nm"><b>${esc(a.nombre)}</b><span>${esc([a.ticker||a.isin,num(a.precio)?eur(a.precio)+(num(a.prev)?' ('+((a.precio-a.prev)>=0?'+':'−')+pct(Math.abs((a.precio-a.prev)*100/a.prev),2)+' hoy)':''):'',a.plan?'plan '+eur0(a.plan)+'/mes':''].filter(Boolean).join(' · '))}</span></div>
+    <div class="vl"><b class="num">${eur(a.valor)}</b><span class="num ${g>=0?'up':'down'}">${num(a.invertido)?(g>=0?'▲ ':'▼ ')+eur(Math.abs(g))+' · '+pct(Math.abs(gp)):'—'}</span></div></div>
+    ${obj||a.grupo==='nucleo'?`<div class="wbar">${rango(a)?`<b style="left:${a.objMin}%;width:${a.objMax-a.objMin}%"></b>`:''}<i style="width:${Math.min(100,w)}%;background:${colorDe(a)}"></i>${obj?`<em style="left:calc(${Math.min(100,obj)}% - 1px)"></em>`:''}</div>
+    <div class="wtxt"><span>Peso ${pct(w)}</span><span>${estadoPeso(a,w)}</span></div>`:''}</div>`;
+}
+function renderCar(){
+  const inv=suma(S.activos,a=>a.valor),costo=suma(S.activos,a=>a.invertido),liq=suma(S.cuentas,c=>c.saldo),tot=inv+liq,g=inv-costo;
+  const nuc=suma(grupo('nucleo'),a=>a.valor),sat=suma(grupo('satelite'),a=>a.valor);
+  $('hero').innerHTML=`<h3 style="color:#ffffffcc">Patrimonio total</h3><div class="big num">${eur(tot)}</div>
+    <div class="sub num">Invertido ${eur0(costo)} · vale ${eur0(inv)} · <b style="white-space:nowrap">${g>=0?'+':'−'}${eur0(Math.abs(g))}${costo?' ('+pct(g*100/costo)+')':''}</b></div>
+    <div class="mix">${tot?`<i style="width:${nuc*100/tot}%;background:#7fe0c2"></i><i style="width:${sat*100/tot}%;background:#f2c46d"></i><i style="width:${liq*100/tot}%;background:#ffffffaa"></i>`:''}</div>
+    <div class="leg"><span>■ Núcleo ${tot?pct(nuc*100/tot,0):''}</span>${sat?`<span style="color:#f2c46d">■ Satélite ${pct(sat*100/tot,0)}</span>`:''}<span>□ Liquidez ${tot?pct(liq*100/tot,0):''}</span></div>`;
+  const ns=grupo('nucleo'),so=suma(ns,a=>a.objetivo);
+  $('nucTot').textContent=eur(nuc);
+  $('nucleo').innerHTML=(ns.length?ns.map(a=>filaActivo(a,nuc)).join(''):'<div class="mut small mt">Añade tus ETF con "+ Inversión".</div>')
+    +(ns.length&&Math.abs(so-100)>.01?`<div class="aviso">Los pesos objetivo del núcleo suman ${pct(so)}. Ajústalos para que sumen 100 % (toca cada ETF).</div>`:'');
+  const ss=grupo('satelite');$('satCard').style.display=ss.length?'block':'none';$('satTot').textContent=eur(sat);
+  $('satelite').innerHTML=ss.map(a=>filaActivo(a,sat)).join('');
+  $('ctaTot').textContent=eur(liq);
+  $('cuentas').innerHTML=S.cuentas.length?S.cuentas.map(c=>`<div class="as" data-c="${c.id}"><div class="top"><span class="dot" style="background:var(--card2);border:1px solid var(--line)"></span>
+    <div class="nm"><b>${esc(c.nombre)}</b><span>${esc(c.banco||'')}${num(c.tae)?' · '+pct(c.tae,2)+' TAE · ~'+eur0(num(c.saldo)*num(c.tae)/100)+'/año':''}</span></div>
+    <div class="vl"><b class="num">${eur(c.saldo)}</b></div></div></div>`).join(''):'<div class="mut small mt">Añade tus cuentas con "+ Cuenta" para ver todo tu patrimonio.</div>';
+  // Impuestos si vendieras todo hoy
+  const gan=suma(S.activos,a=>Math.max(0,num(a.valor)-num(a.invertido))),per=suma(S.activos,a=>Math.min(0,num(a.valor)-num(a.invertido))),neta=gan+per,imp=impuesto(neta);
+  $('impuestos').innerHTML=S.activos.length?`<table><tr><td>Ganancias</td><td class="r up">${eur(gan)}</td></tr><tr><td>Pérdidas</td><td class="r down">${eur(per)}</td></tr>
+    <tr><td><b>Ganancia neta</b></td><td class="r"><b>${eur(neta)}</b></td></tr><tr><td>Impuesto estimado (19–30 %)</td><td class="r">${eur(imp)}</td></tr>
+    <tr><td><b>Te quedaría limpio</b></td><td class="r"><b>${eur(inv-imp)}</b></td></tr></table>
+    <p class="mut small" style="margin:8px 0 0">Estimación orientativa con la escala estatal del ahorro, como si vendieras todo hoy y no tuvieras otras ganancias o pérdidas en el año.</p>`:'<div class="mut small">Sin inversiones todavía.</div>';
+  $('actTxt').textContent=S.act?'Actualizado '+fCorta(S.act):'';
+  // Lo que toca aportar este mes
+  const C=num(S.sim.nucleo),Rm=repartir(C),reg=registradoEsteMes(),mesN=MESES[new Date().getMonth()];
+  $('mesCard').style.display=grupo('nucleo').length?'block':'none';
+  $('mesCard').innerHTML=!C?`<div class="between"><h2>Aportación de ${mesN}</h2><span class="mut small">Fija tu cantidad mensual ›</span></div>`
+    :`<div class="between"><h2>Aportación de ${mesN}: ${eur0(C)}</h2>${reg?'<span class="ok small">✓ Hecha</span>':'<span class="mut small">Registrar ›</span>'}</div>
+      <div class="row wrap" style="margin-top:8px;gap:6px">${Rm.map(x=>`<span class="fit" style="background:var(--card2);border-radius:8px;padding:5px 9px;font-size:13px"><span class="dot" style="display:inline-block;width:9px;height:9px;background:${colorDe(x.a)}"></span> ${esc(x.a.ticker||x.a.nombre)} <b>${eur0(x.imp)}</b></span>`).join('')}</div>
+      <div class="mut small" style="margin-top:6px">Calculado con las cotizaciones actuales para acercar cada ETF al centro de su rango.</div>`;
+}
+$('mesCard').onclick=()=>show('vApo');
+$('cotBtn').onclick=()=>actualizarCotizaciones(true);
+$('nucleo').onclick=$('satelite').onclick=e=>{const r=e.target.closest('[data-a]');if(r)abrirActivo(r.dataset.a)};
+$('cuentas').onclick=e=>{const r=e.target.closest('[data-c]');if(r)abrirCuenta(r.dataset.c)};
+
+/* Editar inversión */
+let aAct=null;
+function abrirActivo(id){aAct=id?S.activos.find(a=>a.id===id):null;const a=aAct||{grupo:'nucleo'};
+  $('aTit').textContent=id?a.nombre:'Nueva inversión';$('aDel').style.display=id?'block':'none';
+  $('aNom').value=a.nombre||'';$('aTic').value=a.ticker||'';$('aIsin').value=a.isin||'';$('aYah').value=a.yahoo||'';$('aGru').value=a.grupo||'nucleo';$('aObj').value=a.objetivo??'';$('aMin').value=a.objMin??'';$('aMax').value=a.objMax??'';
+  $('aVal').value=a.valor??'';$('aInv').value=a.invertido??'';$('aPar').value=a.part??'';$('aPlan').value=a.plan??'';
+  $('actModal').classList.add('on')}
+$('addAct').onclick=()=>abrirActivo(null);$('aClose').onclick=()=>$('actModal').classList.remove('on');
+$('aSave').onclick=()=>{const nom=$('aNom').value.trim();if(!nom){toast('Ponle nombre',1);return}
+  const mn=$('aMin').value===''?'':num($('aMin').value),mx=$('aMax').value===''?'':num($('aMax').value);
+  if(mn!==''&&mx!==''&&mn>mx){toast('El rango está al revés',1);return}
+  const ob=$('aObj').value===''&&mn!==''&&mx!==''?(mn+mx)/2:num($('aObj').value);
+  const d={nombre:nom,ticker:$('aTic').value.trim().toUpperCase(),isin:$('aIsin').value.trim().toUpperCase(),yahoo:$('aYah').value.trim().toUpperCase(),grupo:$('aGru').value,objetivo:ob,objMin:mn,objMax:mx,
+    valor:num($('aVal').value),invertido:num($('aInv').value),part:$('aPar').value===''?'':num($('aPar').value),plan:num($('aPlan').value)};
+  if(aAct)Object.assign(aAct,d);else S.activos.push(Object.assign({id:nid('a')},d));
+  save();$('actModal').classList.remove('on');renderAll();toast('Guardado')};
+$('aDel').onclick=()=>{if(!confirm('¿Borrar '+aAct.nombre+'? Su historial de aportaciones se conserva.'))return;S.activos=S.activos.filter(a=>a!==aAct);save();$('actModal').classList.remove('on');renderAll()};
+
+/* Editar cuenta */
+let cAct=null;
+function abrirCuenta(id){cAct=id?S.cuentas.find(c=>c.id===id):null;const c=cAct||{};
+  $('cTit').textContent=id?c.nombre:'Nueva cuenta';$('cDel').style.display=id?'block':'none';
+  $('cNom').value=c.nombre||'';$('cBan').value=c.banco||'';$('cSal').value=c.saldo??'';$('cTae').value=c.tae??'';$('ctaModal').classList.add('on')}
+$('addCta').onclick=()=>abrirCuenta(null);$('cClose').onclick=()=>$('ctaModal').classList.remove('on');
+$('cSave').onclick=()=>{const nom=$('cNom').value.trim();if(!nom){toast('Ponle nombre',1);return}
+  const d={nombre:nom,banco:$('cBan').value.trim(),saldo:num($('cSal').value),tae:num($('cTae').value)};
+  if(cAct)Object.assign(cAct,d);else S.cuentas.push(Object.assign({id:nid('c')},d));save();$('ctaModal').classList.remove('on');renderAll();toast('Guardado')};
+$('cDel').onclick=()=>{if(!confirm('¿Borrar la cuenta '+cAct.nombre+'?'))return;S.cuentas=S.cuentas.filter(c=>c!==cAct);save();$('ctaModal').classList.remove('on');renderAll()};
+
+/* Actualizar todos los valores de una vez */
+$('actualizar').onclick=()=>{
+  $('updLista').innerHTML=S.activos.map(a=>`<label>${esc(a.nombre)} ${a.ticker?'('+esc(a.ticker)+')':''}</label><div class="row"><input data-up="${a.id}" type="number" inputmode="decimal" value="${a.part??''}" placeholder="Participaciones"><span class="fit mut small">partic.</span><input data-ua="${a.id}" type="number" inputmode="decimal" value="${a.valor??''}" placeholder="Valor"><span class="fit mut small">€</span></div>`).join('')
+    +'<p class="mut small">Si pones las participaciones, el valor se calcula solo con la cotización.</p>'
+    +(S.cuentas.length?'<h3 class="mt">Cuentas</h3>':'')+S.cuentas.map(c=>`<label>${esc(c.nombre)}</label><div class="row"><input data-uc="${c.id}" type="number" inputmode="decimal" value="${c.saldo??''}"><span class="fit mut small">€</span></div>`).join('');
+  $('updModal').classList.add('on')};
+$('uClose').onclick=()=>$('updModal').classList.remove('on');
+$('uSave').onclick=()=>{document.querySelectorAll('[data-ua]').forEach(i=>{const a=S.activos.find(x=>x.id===i.dataset.ua);if(a&&i.value!=='')a.valor=num(i.value)});
+  document.querySelectorAll('[data-up]').forEach(i=>{const a=S.activos.find(x=>x.id===i.dataset.up);if(a){a.part=i.value===''?'':num(i.value);if(num(a.precio)&&num(a.part))a.valor=+(num(a.part)*num(a.precio)).toFixed(2)}});
+  setTimeout(()=>actualizarCotizaciones(false),300);
+  document.querySelectorAll('[data-uc]').forEach(i=>{const c=S.cuentas.find(x=>x.id===i.dataset.uc);if(c&&i.value!=='')c.saldo=num(i.value)});
+  S.act=hoyISO();save();$('updModal').classList.remove('on');renderAll();toast('Valores actualizados')};
+
+/* ---------- Reparto de la aportación (sin vender) ---------- */
+// Lleva cada ETF hacia su peso objetivo usando solo dinero nuevo: primero cubre lo que le falta a cada uno y, si sobra, lo reparte según los pesos.
+function repartir(C){
+  const ns=grupo('nucleo').filter(a=>num(a.objetivo)>0),so=suma(ns,a=>a.objetivo);if(!ns.length||!so||C<=0)return [];
+  const V=suma(ns,a=>a.valor),T=V+C;
+  const falta=ns.map(a=>Math.max(0,num(a.objetivo)/so*T-num(a.valor))),F=falta.reduce((s,x)=>s+x,0);
+  let r=falta.map(f=>F>C?f*C/F:f);const resto=C-r.reduce((s,x)=>s+x,0);
+  if(resto>0.005)r=r.map((x,i)=>x+resto*num(ns[i].objetivo)/so);
+  // Redondeo a euros sin perder ni sobrar nada
+  let rr=r.map(Math.floor),dif=Math.round(C)-rr.reduce((s,x)=>s+x,0);
+  r.map((x,i)=>[x-Math.floor(x),i]).sort((a,b)=>b[0]-a[0]).slice(0,Math.max(0,dif)).forEach(([,i])=>rr[i]++);
+  return ns.map((a,i)=>({a,imp:rr[i],antes:V?num(a.valor)*100/V:0,despues:(num(a.valor)+rr[i])*100/T,obj:num(a.objetivo)*100/so}));
+}
+function renderApo(){
+  if(document.activeElement!==$('apoImp'))$('apoImp').value=S.sim.nucleo||'';
+  const C=num(S.sim.nucleo),R=repartir(C),reg=registradoEsteMes();
+  $('apoMes').innerHTML=reg?`✓ Ya registraste la aportación de ${MESES[new Date().getMonth()]} (${eur0(reg)}).`:'';
+  $('apoRes').innerHTML=!grupo('nucleo').length?'<div class="mut small">Añade primero los ETF del núcleo en Cartera.</div>'
+    :!R.length?'<div class="mut small">Escribe el importe y verás el reparto.</div>'
+    :`<table><tr><th>ETF</th><th class="r">Poner</th><th class="r">Peso ahora → después</th><th class="r">Obj.</th></tr>
+      ${R.map(x=>`<tr><td><span class="dot" style="display:inline-block;vertical-align:-1px;background:${colorDe(x.a)}"></span> ${esc(x.a.ticker||x.a.nombre)}</td><td class="r"><b>${eur0(x.imp)}</b></td><td class="r">${pct(x.antes)} → ${pct(x.despues)}</td><td class="r">${pct(x.obj,x.obj%1?1:0)}</td></tr>`).join('')}</table>
+      <button class="pri mt" id="apoReg" style="width:100%">Registrar como aportaciones de hoy</button>
+      <p class="mut small" style="margin:6px 0 0">Al registrarlas se suman al valor y a lo invertido de cada ETF.</p>`;
+  const ss=grupo('satelite').filter(a=>num(a.plan)>0);$('planCard').style.display=ss.length?'block':'none';
+  $('planes').innerHTML=ss.length?`<table>${ss.map(a=>`<tr><td>${esc(a.nombre)}</td><td class="r">${eur0(a.plan)}/mes</td></tr>`).join('')}<tr><td><b>Total</b></td><td class="r"><b>${eur0(suma(ss,a=>a.plan))}/mes</b></td></tr></table>
+    <button class="mt" id="planReg" style="width:100%">Registrar los planes de este mes</button>`:'';
+  renderHist();
+}
+$('apoImp').oninput=()=>{S.sim.nucleo=num($('apoImp').value);save();renderApo();renderCar()};
+function registradoEsteMes(){const m=hoyISO().slice(0,7),ids=new Set(grupo('nucleo').map(a=>a.id));return suma(S.aportes.filter(p=>p.fecha.slice(0,7)===m&&ids.has(p.act)),p=>p.imp)}
+function registrar(lista){const f=hoyISO();for(const [a,imp] of lista){if(imp<=0)continue;S.aportes.push({id:nid('p'),fecha:f,act:a.id,nombre:a.nombre,imp});a.valor=num(a.valor)+imp;a.invertido=num(a.invertido)+imp;if(num(a.precio)&&a.part!=='')a.part=+(num(a.part)+imp/num(a.precio)).toFixed(4)}save();renderAll()}
+$('apoRes').addEventListener('click',e=>{if(e.target.id!=='apoReg')return;const reg=registradoEsteMes();if(reg&&!confirm('Este mes ya registraste '+eur0(reg)+'. ¿Registrar otra aportación?'))return;const R=repartir(num(S.sim.nucleo));registrar(R.map(x=>[x.a,x.imp]));renderApo();toast('Aportaciones registradas')});
+$('planes').addEventListener('click',e=>{if(e.target.id!=='planReg')return;const mes=hoyISO().slice(0,7),ss=grupo('satelite').filter(a=>num(a.plan)>0);
+  if(S.aportes.some(p=>p.fecha.slice(0,7)===mes&&ss.some(a=>a.id===p.act))&&!confirm('Ya hay aportaciones del satélite este mes. ¿Registrar otra vez?'))return;
+  registrar(ss.map(a=>[a,num(a.plan)]));renderApo();toast('Planes registrados')});
+function renderHist(){
+  const ps=S.aportes.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)),meses={};
+  ps.forEach(p=>{(meses[p.fecha.slice(0,7)]=meses[p.fecha.slice(0,7)]||[]).push(p)});
+  $('historial').innerHTML=ps.length?`<div class="mut small">Total aportado registrado: <b>${eur(suma(ps,p=>p.imp))}</b></div>`+Object.entries(meses).map(([m,arr])=>`<h3 class="mt">${MESES[+m.slice(5)-1]} ${m.slice(0,4)} · ${eur0(suma(arr,p=>p.imp))}</h3>
+    <table>${arr.map(p=>{const a=S.activos.find(x=>x.id===p.act);return `<tr><td>${fCorta(p.fecha).replace(/ \d{4}$/,'')}</td><td>${esc(a?(a.ticker||a.nombre):p.nombre)}</td><td class="r">${eur(p.imp)}</td><td class="r" style="width:36px"><button class="sm dan" data-del="${p.id}">✕</button></td></tr>`}).join('')}</table>`).join('')
+    :'<div class="mut small">Aquí irán tus aportaciones. Puedes registrarlas desde el reparto o añadir las antiguas a mano.</div>';
+}
+$('historial').onclick=e=>{const id=e.target.dataset.del;if(!id)return;const p=S.aportes.find(x=>x.id===id),a=S.activos.find(x=>x.id===p.act);
+  if(!confirm('¿Borrar esta aportación'+(a?' y restarla del valor y de lo invertido de '+(a.ticker||a.nombre):'')+'?'))return;
+  if(a){a.valor=num(a.valor)-p.imp;a.invertido=num(a.invertido)-p.imp}S.aportes=S.aportes.filter(x=>x!==p);save();renderAll()};
+$('addApo').onclick=()=>{if(!S.activos.length){toast('Añade antes tus inversiones',1);return}$('pFec').value=hoyISO();$('pImp').value='';
+  $('pAct').innerHTML=S.activos.map(a=>`<option value="${a.id}">${esc(a.nombre)}${a.ticker?' ('+esc(a.ticker)+')':''}</option>`).join('');$('pSuma').checked=false;$('apoModal').classList.add('on')};
+$('pClose').onclick=()=>$('apoModal').classList.remove('on');
+$('pSave').onclick=()=>{const imp=num($('pImp').value),a=S.activos.find(x=>x.id===$('pAct').value);if(!imp||!a){toast('Pon el importe',1);return}
+  S.aportes.push({id:nid('p'),fecha:$('pFec').value||hoyISO(),act:a.id,nombre:a.nombre,imp});if($('pSuma').checked){a.valor=num(a.valor)+imp;a.invertido=num(a.invertido)+imp}
+  save();$('apoModal').classList.remove('on');renderAll();toast('Aportación añadida')};
+
+/* ---------- Simulador ---------- */
+// Mes a mes: cada activo crece a su rentabilidad; el dinero nuevo del núcleo se reparte por pesos objetivo y el del satélite según sus planes.
+function simular(rent){
+  const sm=S.sim,ns=grupo('nucleo'),so=suma(ns,a=>a.objetivo)||ns.length,meses=sm.anos*12,inf=num(sm.inf)/100;
+  let v=S.activos.map(a=>num(a.valor)),cta=sm.ctas?S.cuentas.map(c=>num(c.saldo)):[],ap=suma(S.activos,a=>a.valor)+(sm.ctas?suma(S.cuentas,c=>c.saldo):0);
+  const r=S.activos.map(()=>Math.pow(1+Math.max(-99,num(rent))/100,1/12)-1);
+  const rc=S.cuentas.map(c=>Math.pow(1+num(c.tae)/100,1/12)-1);
+  const serie=[{y:0,v:ap,ap}];let nuc=num(sm.nucleo);
+  for(let m=1;m<=meses;m++){
+    if(m>1&&(m-1)%12===0)nuc*=1+num(sm.sube)/100;
+    S.activos.forEach((a,i)=>{v[i]*=1+r[i];const ad=a.grupo==='nucleo'?nuc*(num(a.objetivo)||(so===ns.length?1:0))/so:num(a.plan);v[i]+=ad;ap+=ad});
+    cta=cta.map((x,i)=>x*(1+rc[i]));
+    if(m%12===0){let tot=v.reduce((s,x)=>s+x,0)+cta.reduce((s,x)=>s+x,0),k=sm.real?Math.pow(1+inf,m/12):1;serie.push({y:m/12,v:tot/k,ap:ap/k})}
+  }
+  return serie;
+}
+function grafico(series,ap){
+  const W=340,H=180,P=30,maxV=Math.max(...series.flat().map(p=>p.v),1),n=series[0].length-1||1;
+  const X=i=>P+i*(W-P-6)/n,Y=v=>H-18-(v/maxV)*(H-28);
+  const linea=(s,c,w,d)=>`<polyline fill="none" stroke="${c}" stroke-width="${w}" ${d?'stroke-dasharray="4 3"':''} points="${s.map((p,i)=>X(i)+','+Y(p.v)).join(' ')}"/>`;
+  const area=`<polygon fill="var(--card2)" points="${X(0)},${Y(0)} ${ap.map((p,i)=>X(i)+','+Y(p.ap)).join(' ')} ${X(n)},${Y(0)}"/>`;
+  const ticks=[0,.5,1].map(t=>`<text x="2" y="${Y(maxV*t)+3}">${maxV*t>=1e6?(maxV*t/1e6).toFixed(1).replace('.',',')+'M':Math.round(maxV*t/1000)+'k'}</text>`).join('');
+  const xs=[0,Math.round(n/2),n].map(i=>`<text x="${X(i)-6}" y="${H-3}">${i}a</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${area}${ticks}${xs}${linea(series[0],'var(--down)',1.5,1)}${linea(series[2],'var(--up)',1.5,1)}${linea(series[1],'var(--ac)',2.5)}</svg>
+    <div class="row small mut" style="justify-content:center;gap:12px;flex-wrap:wrap"><span class="fit"><b style="color:var(--ac)">━</b> Medio</span><span class="fit"><b style="color:var(--down)">┅</b> Malo</span><span class="fit"><b style="color:var(--up)">┅</b> Optimista</span><span class="fit">▇ Aportado</span></div>`;
+}
+function renderSim(){
+  const sm=S.sim;
+  if(document.activeElement!==$('sNuc'))$('sNuc').value=sm.nucleo||'';$('sSat').value=suma(grupo('satelite'),a=>a.plan)||0;$('sSatBox').style.display=grupo('satelite').length?'block':'none';
+  $('sAnos').value=sm.anos;$('sAnosTxt').textContent=sm.anos;if(document.activeElement!==$('sInf'))$('sInf').value=sm.inf;if(document.activeElement!==$('sSube'))$('sSube').value=sm.sube;
+  $('sReal').checked=!!sm.real;$('sCtas').checked=!!sm.ctas;
+  for(const k of ['mal','med','opt']){const el=$('s'+k.charAt(0).toUpperCase()+k.slice(1));if(document.activeElement!==el)el.value=sm[k]}
+  if(!S.activos.length){$('sEsc').innerHTML='';$('sGraf').innerHTML='<div class="mut small">Añade tus inversiones en Cartera para simular.</div>';$('sTabla').innerHTML='';$('sAport').textContent='';return}
+  const rs=[sm.mal,sm.med,sm.opt],sc=rs.map(simular),fin=sc.map(s=>s[s.length-1]),N=sc[1];
+  $('sEsc').innerHTML=['Malo','Medio','Optimista'].map((t,i)=>`<div class="${i===1?'n':''}"><b>${eur0(fin[i].v)}</b><span>${t} · ${pct(rs[i])}</span></div>`).join('');
+  $('sAport').innerHTML=`En ${sm.anos} años habrás aportado <b>${eur0(fin[1].ap)}</b>${sm.real?' (en euros de hoy)':''}. Ganancia: <b>${eur0(fin[0].v-fin[0].ap)}</b> en el malo, <b>${eur0(fin[1].v-fin[1].ap)}</b> en el medio y <b>${eur0(fin[2].v-fin[2].ap)}</b> en el optimista.`;
+  $('sGraf').innerHTML=grafico(sc,N);
+  $('sTabla').innerHTML=`<table><tr><th>Año</th><th class="r">Aportado</th><th class="r">Valor</th><th class="r">Ganancia</th></tr>${N.filter(p=>p.y&&(p.y%5===0||p.y===sm.anos)).map(p=>`<tr><td>${new Date().getFullYear()+p.y}</td><td class="r">${eur0(p.ap)}</td><td class="r"><b>${eur0(p.v)}</b></td><td class="r up">${eur0(p.v-p.ap)}</td></tr>`).join('')}</table>`;
+}
+$('sNuc').oninput=()=>{S.sim.nucleo=num($('sNuc').value);save();renderSim()};
+$('sAnos').oninput=()=>{S.sim.anos=+$('sAnos').value;save();renderSim()};
+$('sInf').oninput=()=>{S.sim.inf=num($('sInf').value);save();renderSim()};
+$('sSube').oninput=()=>{S.sim.sube=num($('sSube').value);save();renderSim()};
+$('sReal').onchange=()=>{S.sim.real=$('sReal').checked;save();renderSim()};
+$('sCtas').onchange=()=>{S.sim.ctas=$('sCtas').checked;save();renderSim()};
+for(const k of ['mal','med','opt'])$('s'+k.charAt(0).toUpperCase()+k.slice(1)).oninput=e=>{S.sim[k]=num(e.target.value);save();renderSim()};
+
+/* ---------- Cotizaciones (Yahoo Finanzas, con unos 15 min de retraso) ----------
+   El navegador no deja leer Yahoo directamente, así que se pide a través de intermediarios públicos. */
+const PROX=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)];
+async function getJSON(u){for(const px of PROX){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);const r=await fetch(px(u),{signal:c.signal});clearTimeout(t);if(r.ok){const j=JSON.parse(await r.text());if(j)return j}}catch(e){}}return null}
+async function cotizar(sym){const j=await getJSON('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?interval=1d&range=5d');
+  const m=j&&j.chart&&j.chart.result&&j.chart.result[0]&&j.chart.result[0].meta;if(!m||!m.regularMarketPrice)return null;
+  return{precio:m.regularMarketPrice,prev:m.chartPreviousClose||m.previousClose||0,t:(m.regularMarketTime||0)*1000,mon:m.currency||''}}
+// Busca el símbolo de Yahoo a partir del ticker o el ISIN, prefiriendo Xetra (en euros)
+async function resolver(a){
+  const cands=[a.yahoo,a.ticker&&a.ticker+'.DE'].filter(Boolean);
+  for(const c of cands){const q=await cotizar(c);if(q&&q.mon==='EUR')return[c,q]}
+  for(const q of [a.isin,a.ticker].filter(Boolean)){const j=await getJSON('https://query1.finance.yahoo.com/v1/finance/search?quotesCount=10&newsCount=0&q='+encodeURIComponent(q));
+    const qs=(j&&j.quotes||[]).filter(x=>x.symbol);const pref=qs.find(x=>/\.DE$/.test(x.symbol))||qs.find(x=>/\.(MI|AS|PA|F|SG|MU)$/.test(x.symbol))||qs[0];
+    if(pref){const c=await cotizar(pref.symbol);if(c&&c.mon==='EUR')return[pref.symbol,c]}}
+  return[null,null];
+}
+let cotEnCurso=false;
+async function actualizarCotizaciones(manual){
+  const as=S.activos.filter(a=>a.part!==''&&a.part!=null&&num(a.part)>0);
+  if(!as.length){if(manual)toast('Pon las participaciones de cada ETF para ver sus cotizaciones',1);renderCot();return}
+  if(cotEnCurso)return;cotEnCurso=true;$('cotTxt').textContent='Actualizando cotizaciones…';
+  let ok=0;
+  await Promise.all(as.map(async a=>{try{const[sym,q]=await resolver(a);if(!q)return;a.yahoo=sym;a.precio=q.precio;a.prev=q.prev;a.tPrecio=q.t;a.valor=+(num(a.part)*q.precio).toFixed(2);ok++}catch(e){}}));
+  cotEnCurso=false;
+  if(ok){S.cot=Date.now();save()}
+  renderAll();
+  if(!ok)toast('No se han podido actualizar las cotizaciones; se muestran los últimos valores',1);
+  else if(ok<as.length)toast('Actualizadas '+ok+' de '+as.length+' cotizaciones',1);
+}
+function renderCot(){
+  const as=S.activos.filter(a=>num(a.precio)&&num(a.part)>0);
+  if(!as.length){$('cotTxt').textContent=S.activos.length?'Pon las participaciones para ver cotizaciones':'';return}
+  const hoyV=suma(as,a=>num(a.part)*(num(a.precio)-num(a.prev))),base=suma(as,a=>num(a.part)*num(a.prev)),t=Math.max(...as.map(a=>a.tPrecio||0));
+  const hora=t?new Date(t).toLocaleString('es-ES',{weekday:'short',hour:'2-digit',minute:'2-digit'}):'';
+  $('cotTxt').innerHTML=`Cotizaciones ${hora?'de '+hora:''} · hoy <b class="${hoyV>=0?'up':'down'}">${hoyV>=0?'+':'−'}${eur(Math.abs(hoyV))}${base?' ('+(hoyV>=0?'+':'−')+pct(Math.abs(hoyV*100/base),2)+')':''}</b>`;
+}
+
+/* ---------- Ajustes ---------- */
+const APP_VER='5 · 7 dic 2026';
+async function compartir(blob,nombre,tipo){const file=new File([blob],nombre,{type:tipo});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombre});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+$('bkExport').onclick=()=>compartir(new Blob([JSON.stringify({app:'inversion',version:1,datos:S})],{type:'application/json'}),'inversion-copia-'+hoyISO()+'.json','application/json');
+$('bkImport').onclick=()=>$('bkFile').click();
+$('bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text()),d=j.datos||j;if(!d.activos)throw 0;if((S.activos.length||S.cuentas.length)&&!confirm('¿Sustituir tus datos actuales por los de la copia?'))return;
+    S=Object.assign(VACIO(),d,{sim:Object.assign(VACIO().sim,d.sim||{})});save();renderAll();show('vCar');toast('Datos cargados')}catch(err){toast('Ese archivo no es una copia válida',1)}};
+$('resetAll').onclick=()=>{if(!confirm('Se borrarán tus inversiones, cuentas y aportaciones de este móvil. ¿Seguro?'))return;S=VACIO();save();renderAll();toast('Todo borrado')};
+$('forzarAct').onclick=async()=>{try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)if(r.scope.includes('/Inversion'))await r.unregister();
+  for(const k of await caches.keys())if(k.startsWith('inversion-v'))await caches.delete(k)}catch(e){}location.replace(location.pathname+'?v='+Date.now())};
+
+/* ---------- Navegación ---------- */
+function show(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));renderAll();scrollTo(0,0)}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
+function renderAll(){renderCar();renderCot();if($('vApo').classList.contains('on'))renderApo();if($('vSim').classList.contains('on'))renderSim();$('verTxt').textContent=APP_VER}
+
+load();renderAll();actualizarCotizaciones(false);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!S.cot||Date.now()-S.cot>5*60000))actualizarCotizaciones(false)});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+</script>
+</body>
+</html>
