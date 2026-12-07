@@ -85,7 +85,16 @@ tr:last-child td{border-bottom:0}
 .esc div{background:var(--card2);border-radius:12px;padding:10px 4px;text-align:center;min-width:0}
 .esc b{display:block;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .esc span{font-size:11px;color:var(--mut)}
-.esc .n{outline:2px solid var(--ac)}
+.esc .n{outline:2px solid currentColor}
+.esc div{cursor:pointer}
+.seg{display:grid;gap:6px;margin-top:6px}
+.seg button{border:1px solid var(--line);background:var(--card2);color:var(--tx);border-radius:10px;padding:10px 0;font:inherit;font-weight:600;font-size:15px;cursor:pointer}
+.seg button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.seg button.on.mal{background:var(--down);border-color:var(--down)}
+.seg button.on.opt{background:var(--up);border-color:var(--up)}
+.big{font-size:34px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums;margin:4px 0 2px}
+.kv{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.kv b{font-variant-numeric:tabular-nums}
 svg text{fill:var(--mut);font-size:10px}
 input[type=range]{padding:0;border:0;background:none;accent-color:var(--ac)}
 
@@ -140,6 +149,14 @@ nav button.on{color:var(--ac)}
   <section id="vSim" class="view">
     <div class="card">
       <h2>Simulador</h2>
+      <label>¿A cuántos años?</label>
+      <div class="seg" id="sAnosBtn" style="grid-template-columns:repeat(4,1fr)"><button data-a="5">5</button><button data-a="10">10</button><button data-a="15">15</button><button data-a="20">20</button></div>
+      <label>¿Qué escenario?</label>
+      <div class="seg" id="sEscBtn" style="grid-template-columns:repeat(3,1fr)"><button data-e="mal" class="mal">Malo</button><button data-e="med">Medio</button><button data-e="opt" class="opt">Optimista</button></div>
+    </div>
+    <div class="card" id="sRes"></div>
+    <div class="card">
+      <h3>Supuestos</h3>
       <div class="row">
         <div><label>Aportación mensual</label><input id="sNuc" type="number" inputmode="decimal"></div>
         <div id="sSatBox"><label>Satélite cada mes</label><input id="sSat" type="number" inputmode="decimal" disabled></div>
@@ -150,8 +167,6 @@ nav button.on{color:var(--ac)}
         <div><label style="margin-top:0;color:var(--ac)">Medio (%)</label><input id="sMed" type="number" inputmode="decimal" step="0.5"></div>
         <div><label style="margin-top:0;color:var(--up)">Optimista (%)</label><input id="sOpt" type="number" inputmode="decimal" step="0.5"></div>
       </div>
-      <label>Años: <b id="sAnosTxt"></b></label>
-      <input id="sAnos" type="range" min="1" max="40" step="1">
       <div class="row">
         <div><label>Inflación anual (%)</label><input id="sInf" type="number" inputmode="decimal" step="0.1"></div>
         <div><label>Subida anual aportación (%)</label><input id="sSube" type="number" inputmode="decimal" step="0.5"></div>
@@ -160,11 +175,12 @@ nav button.on{color:var(--ac)}
       <label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--tx);margin-top:6px"><input type="checkbox" id="sCtas" style="width:auto"> Incluir las cuentas (a su interés)</label>
     </div>
     <div class="card">
-      <div class="esc" id="sEsc"></div>
+      <h3>Los tres escenarios a <span id="sAnosTxt"></span> años</h3>
+      <div class="esc mt" id="sEsc"></div>
       <div id="sAport" class="mut small" style="margin-top:10px;text-align:center"></div>
       <div id="sGraf" class="mt"></div>
     </div>
-    <div class="card"><h3>Escenario medio, cada 5 años</h3><div id="sTabla" class="mt"></div></div>
+    <div class="card"><h3 id="sTablaT"></h3><div id="sTabla" class="mt"></div></div>
     <p class="mut small" style="padding:0 4px">Las rentabilidades son supuestos tuyos, no previsiones. Se aplican a toda la cartera; las cuentas (si las incluyes) crecen a su propio interés.</p>
   </section>
 
@@ -253,7 +269,7 @@ const COLORES=['--c1','--c2','--c3','--c4','--c5','--c6','--c7','--c8'];
 
 /* ---------- Datos (solo en este móvil) ---------- */
 const KEY='inversion_v1';
-const VACIO=()=>({activos:[],cuentas:[],aportes:[],sim:{nucleo:0,anos:20,inf:2.5,sube:0,real:false,ctas:false,mal:3,med:6,opt:9},act:''});
+const VACIO=()=>({activos:[],cuentas:[],aportes:[],sim:{nucleo:0,anos:20,esc:'med',inf:2.5,sube:0,real:false,ctas:false,mal:3,med:6,opt:9},act:''});
 let S=VACIO();
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.activos)S=Object.assign(VACIO(),j,{sim:Object.assign(VACIO().sim,j.sim||{})})}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No se pudo guardar en el móvil',1)}}
@@ -427,31 +443,51 @@ function simular(rent){
   }
   return serie;
 }
-function grafico(series,ap){
+const COLS=['var(--down)','var(--ac)','var(--up)'];
+function grafico(series,ap,sel=1){
   const W=340,H=180,P=30,maxV=Math.max(...series.flat().map(p=>p.v),1),n=series[0].length-1||1;
   const X=i=>P+i*(W-P-6)/n,Y=v=>H-18-(v/maxV)*(H-28);
   const linea=(s,c,w,d)=>`<polyline fill="none" stroke="${c}" stroke-width="${w}" ${d?'stroke-dasharray="4 3"':''} points="${s.map((p,i)=>X(i)+','+Y(p.v)).join(' ')}"/>`;
   const area=`<polygon fill="var(--card2)" points="${X(0)},${Y(0)} ${ap.map((p,i)=>X(i)+','+Y(p.ap)).join(' ')} ${X(n)},${Y(0)}"/>`;
   const ticks=[0,.5,1].map(t=>`<text x="2" y="${Y(maxV*t)+3}">${maxV*t>=1e6?(maxV*t/1e6).toFixed(1).replace('.',',')+'M':Math.round(maxV*t/1000)+'k'}</text>`).join('');
   const xs=[0,Math.round(n/2),n].map(i=>`<text x="${X(i)-6}" y="${H-3}">${i}a</text>`).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${area}${ticks}${xs}${linea(series[0],'var(--down)',1.5,1)}${linea(series[2],'var(--up)',1.5,1)}${linea(series[1],'var(--ac)',2.5)}</svg>
-    <div class="row small mut" style="justify-content:center;gap:12px;flex-wrap:wrap"><span class="fit"><b style="color:var(--ac)">━</b> Medio</span><span class="fit"><b style="color:var(--down)">┅</b> Malo</span><span class="fit"><b style="color:var(--up)">┅</b> Optimista</span><span class="fit">▇ Aportado</span></div>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${area}${ticks}${xs}${[0,1,2].filter(i=>i!==sel).map(i=>linea(series[i],COLS[i],1.5,1)).join('')}${linea(series[sel],COLS[sel],2.8)}</svg>
+    <div class="row small mut" style="justify-content:center;gap:12px;flex-wrap:wrap">${['Malo','Medio','Optimista'].map((t,i)=>`<span class="fit"><b style="color:${COLS[i]}">${i===sel?'━':'┅'}</b> ${t}</span>`).join('')}<span class="fit">▇ Aportado</span></div>`;
 }
 function renderSim(){
   const sm=S.sim;
   if(document.activeElement!==$('sNuc'))$('sNuc').value=sm.nucleo||'';$('sSat').value=suma(grupo('satelite'),a=>a.plan)||0;$('sSatBox').style.display=grupo('satelite').length?'block':'none';
-  $('sAnos').value=sm.anos;$('sAnosTxt').textContent=sm.anos;if(document.activeElement!==$('sInf'))$('sInf').value=sm.inf;if(document.activeElement!==$('sSube'))$('sSube').value=sm.sube;
+  if(![5,10,15,20].includes(+sm.anos))sm.anos=20;if(!['mal','med','opt'].includes(sm.esc))sm.esc='med';
+  $('sAnosTxt').textContent=sm.anos;
+  document.querySelectorAll('#sAnosBtn button').forEach(b=>b.classList.toggle('on',+b.dataset.a===+sm.anos));
+  document.querySelectorAll('#sEscBtn button').forEach(b=>b.classList.toggle('on',b.dataset.e===sm.esc));if(document.activeElement!==$('sInf'))$('sInf').value=sm.inf;if(document.activeElement!==$('sSube'))$('sSube').value=sm.sube;
   $('sReal').checked=!!sm.real;$('sCtas').checked=!!sm.ctas;
   for(const k of ['mal','med','opt']){const el=$('s'+k.charAt(0).toUpperCase()+k.slice(1));if(document.activeElement!==el)el.value=sm[k]}
-  if(!S.activos.length){$('sEsc').innerHTML='';$('sGraf').innerHTML='<div class="mut small">Añade tus inversiones en Cartera para simular.</div>';$('sTabla').innerHTML='';$('sAport').textContent='';return}
-  const rs=[sm.mal,sm.med,sm.opt],sc=rs.map(simular),fin=sc.map(s=>s[s.length-1]),N=sc[1];
-  $('sEsc').innerHTML=['Malo','Medio','Optimista'].map((t,i)=>`<div class="${i===1?'n':''}"><b>${eur0(fin[i].v)}</b><span>${t} · ${pct(rs[i])}</span></div>`).join('');
+  if(!S.activos.length){$('sRes').innerHTML='<div class="mut small">Añade tus inversiones en Cartera para simular.</div>';$('sEsc').innerHTML='';$('sGraf').innerHTML='<div class="mut small">Añade tus inversiones en Cartera para simular.</div>';$('sTabla').innerHTML='';$('sAport').textContent='';return}
+  const KS=['mal','med','opt'],NOM=['Malo','Medio','Optimista'],ix=KS.indexOf(sm.esc);
+  const rs=[sm.mal,sm.med,sm.opt],sc=rs.map(simular),fin=sc.map(s=>s[s.length-1]),N=sc[ix];
+  // Resultado de la elección
+  const f=fin[ix],hoy=sc[ix][0].v,aport=f.ap-sc[ix][0].ap,g=f.v-f.ap;
+  const coste=suma(S.activos,a=>a.invertido)+(sm.ctas?suma(S.cuentas,c=>c.saldo):0)+aport,plus=Math.max(0,f.v-coste),imp=impuesto(plus);
+  $('sRes').innerHTML=`<div class="mut small">En ${sm.anos} años (${new Date().getFullYear()+ +sm.anos}), escenario ${NOM[ix].toLowerCase()} al ${pct(rs[ix])} anual${sm.real?', en euros de hoy':''}</div>
+    <div class="big" style="color:${['var(--down)','var(--ac)','var(--up)'][ix]}">${eur0(f.v)}</div>
+    <div class="mut small" style="margin-bottom:8px">es lo que tendrías</div>
+    <div class="kv"><span>Lo que tienes hoy</span><b>${eur0(hoy)}</b></div>
+    <div class="kv"><span>Lo que aportarías (${eur0(num(sm.nucleo))}/mes${num(sm.sube)?' subiendo '+pct(sm.sube)+' al año':''})</span><b>${eur0(aport)}</b></div>
+    <div class="kv"><span>Ganancia del mercado</span><b class="${g>=0?'up':'down'}">${g>=0?'+':'−'}${eur0(Math.abs(g))}</b></div>
+    <div class="kv"><span>Multiplicas tu dinero por</span><b>×${(f.ap>0?f.v/f.ap:1).toFixed(2).replace('.',',')}</b></div>
+    <div class="kv"><span>Si lo vendieras todo, Hacienda se llevaría aprox.</span><b>${eur0(imp)}</b></div>
+    <div class="kv"><span><b>Te quedaría neto</b></span><b>${eur0(f.v-imp)}</b></div>`;
+  $('sEsc').innerHTML=NOM.map((t,i)=>`<div class="${i===ix?'n':''}" data-e="${KS[i]}" style="color:${i===ix?COLS[i]:'inherit'}"><b>${eur0(fin[i].v)}</b><span>${t} · ${pct(rs[i])}</span></div>`).join('');
   $('sAport').innerHTML=`En ${sm.anos} años habrás aportado <b>${eur0(fin[1].ap)}</b>${sm.real?' (en euros de hoy)':''}. Ganancia: <b>${eur0(fin[0].v-fin[0].ap)}</b> en el malo, <b>${eur0(fin[1].v-fin[1].ap)}</b> en el medio y <b>${eur0(fin[2].v-fin[2].ap)}</b> en el optimista.`;
-  $('sGraf').innerHTML=grafico(sc,N);
-  $('sTabla').innerHTML=`<table><tr><th>Año</th><th class="r">Aportado</th><th class="r">Valor</th><th class="r">Ganancia</th></tr>${N.filter(p=>p.y&&(p.y%5===0||p.y===sm.anos)).map(p=>`<tr><td>${new Date().getFullYear()+p.y}</td><td class="r">${eur0(p.ap)}</td><td class="r"><b>${eur0(p.v)}</b></td><td class="r up">${eur0(p.v-p.ap)}</td></tr>`).join('')}</table>`;
+  $('sGraf').innerHTML=grafico(sc,N,ix);
+  $('sTablaT').textContent='Escenario '+NOM[ix].toLowerCase()+', año a año';
+  $('sEsc').querySelectorAll('[data-e]').forEach(d=>d.onclick=()=>{S.sim.esc=d.dataset.e;save();renderSim()});
+  $('sTabla').innerHTML=`<table><tr><th>Año</th><th class="r">Aportado</th><th class="r">Valor</th><th class="r">Ganancia</th></tr>${N.filter(p=>p.y&&(sm.anos<=10||p.y%5===0||p.y===sm.anos)).map(p=>`<tr><td>${new Date().getFullYear()+p.y}</td><td class="r">${eur0(p.ap)}</td><td class="r"><b>${eur0(p.v)}</b></td><td class="r up">${eur0(p.v-p.ap)}</td></tr>`).join('')}</table>`;
 }
 $('sNuc').oninput=()=>{S.sim.nucleo=num($('sNuc').value);save();renderSim()};
-$('sAnos').oninput=()=>{S.sim.anos=+$('sAnos').value;save();renderSim()};
+document.querySelectorAll('#sAnosBtn button').forEach(b=>b.onclick=()=>{S.sim.anos=+b.dataset.a;save();renderSim()});
+document.querySelectorAll('#sEscBtn button').forEach(b=>b.onclick=()=>{S.sim.esc=b.dataset.e;save();renderSim()});
 $('sInf').oninput=()=>{S.sim.inf=num($('sInf').value);save();renderSim()};
 $('sSube').oninput=()=>{S.sim.sube=num($('sSube').value);save();renderSim()};
 $('sReal').onchange=()=>{S.sim.real=$('sReal').checked;save();renderSim()};
@@ -496,7 +532,7 @@ function renderCot(){
 }
 
 /* ---------- Ajustes ---------- */
-const APP_VER='5 · 7 dic 2026';
+const APP_VER='6 · 7 dic 2026';
 async function compartir(blob,nombre,tipo){const file=new File([blob],nombre,{type:tipo});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombre});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
