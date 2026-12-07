@@ -526,8 +526,11 @@ for(const k of ['mal','med','opt'])$('s'+k.charAt(0).toUpperCase()+k.slice(1)).o
 
 /* ---------- Cotizaciones (Yahoo Finanzas, con unos 15 min de retraso) ----------
    El navegador no deja leer Yahoo directamente, así que se pide a través de intermediarios públicos. */
-const PROX=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)];
-async function getJSON(u){for(const px of PROX){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);const r=await fetch(px(u),{signal:c.signal});clearTimeout(t);if(r.ok){const j=JSON.parse(await r.text());if(j)return j}}catch(e){}}return null}
+const PROX=[u=>'https://r.jina.ai/'+u,u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u)];
+const sacaJSON=t=>{const a=t.indexOf('{'),b=t.lastIndexOf('}');return JSON.parse(a>=0?t.slice(a,b+1):t)};
+async function getJSON(u){const ab=new AbortController();
+  try{const j=await Promise.any(PROX.map(async px=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);ab.signal.addEventListener('abort',()=>c.abort());
+    try{const r=await fetch(px(u),{signal:c.signal});if(!r.ok)throw 0;const j=sacaJSON(await r.text());if(!j||(j.chart&&!j.chart.result))throw 0;return j}finally{clearTimeout(t)}}));ab.abort();return j}catch(e){return null}}
 async function cotizar(sym){const j=await getJSON('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?interval=1d&range=5d');
   const m=j&&j.chart&&j.chart.result&&j.chart.result[0]&&j.chart.result[0].meta;if(!m||!m.regularMarketPrice)return null;
   return{precio:m.regularMarketPrice,prev:m.chartPreviousClose||m.previousClose||0,t:(m.regularMarketTime||0)*1000,mon:m.currency||''}}
@@ -562,7 +565,7 @@ function renderCot(){
 }
 
 /* ---------- Ajustes ---------- */
-const APP_VER='8 · 7 dic 2026';
+const APP_VER='9 · 7 dic 2026';
 async function compartir(blob,nombre,tipo){const file=new File([blob],nombre,{type:tipo});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombre});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
