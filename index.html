@@ -108,11 +108,28 @@ nav button.on{color:var(--ac)}
 .modal.on{display:flex}
 .sheet{background:var(--bg);border-radius:18px 18px 0 0;width:100%;max-width:600px;max-height:92vh;overflow:auto;padding:16px 16px calc(18px + var(--sab))}
 .shead{display:flex;align-items:center;gap:8px;margin-bottom:6px}.shead h2{flex:1}
+#lock{position:fixed;inset:0;z-index:100;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px}
+#lock.on{display:flex}
+#lock .ic{font-size:54px}
+#lock button{max-width:280px;width:100%}
+#lockPin{max-width:200px;text-align:center;font-size:22px;letter-spacing:6px}
 #toast{position:fixed;left:50%;bottom:calc(90px + var(--sab));transform:translateX(-50%);background:#1f6f5c;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:40;display:none;max-width:90vw;text-align:center}
 #toast.err{background:#9b2c2c}
 </style>
 </head>
 <body>
+<div id="lock">
+  <div class="ic">🔒</div>
+  <h2 style="margin:0">Mi inversión</h2>
+  <button id="lockFace" style="background:var(--ac);color:#fff;border-color:var(--ac)">Desbloquear con Face ID</button>
+  <button class="sec" id="lockUsarPin" style="background:none;border:none;color:var(--ac)">Usar código</button>
+  <div id="lockPinBox" style="display:none;width:100%;text-align:center">
+    <input id="lockPin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Código"><br>
+    <button id="lockPinOk" style="margin-top:10px">Entrar</button>
+  </div>
+  <div id="lockMsg" class="mut small"></div>
+</div>
+<script>try{if(JSON.parse(localStorage.getItem('inversion_lock')||'null'))document.getElementById('lock').classList.add('on')}catch(e){}</script>
 <header><h1>Mi inversión</h1><span class="mut small" id="actTxt"></span></header>
 
 <main>
@@ -196,6 +213,14 @@ nav button.on{color:var(--ac)}
     <div class="card">
       <h2>Aviso</h2>
       <p class="mut small">Herramienta de cálculo personal. Las rentabilidades futuras son supuestos, no previsiones, y nada de lo que muestra es una recomendación de inversión. La estimación de impuestos usa la escala estatal del ahorro (19 % a 30 %) y no tiene en cuenta otras ganancias o pérdidas del año.</p>
+    </div>
+    <div class="card">
+      <h2>Bloqueo con Face ID</h2>
+      <p class="mut small" id="bqTxt"></p>
+      <div id="bqAlta"><label>Código de reserva (4 a 8 cifras), por si Face ID falla</label>
+        <input id="bqPin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" placeholder="Ej.: 4 cifras que recuerdes">
+        <button class="mt" id="bqOn">Activar Face ID</button></div>
+      <button class="dan" id="bqOff" style="display:none">Quitar el bloqueo</button>
     </div>
     <div class="card"><h2>Versión</h2><p class="mut small">Versión <b id="verTxt"></b>.</p><button id="forzarAct">Buscar actualización</button></div>
   </section>
@@ -532,7 +557,7 @@ function renderCot(){
 }
 
 /* ---------- Ajustes ---------- */
-const APP_VER='6 · 7 dic 2026';
+const APP_VER='7 · 7 dic 2026';
 async function compartir(blob,nombre,tipo){const file=new File([blob],nombre,{type:tipo});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombre});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -548,7 +573,40 @@ $('forzarAct').onclick=async()=>{try{const rs=await navigator.serviceWorker.getR
 /* ---------- Navegación ---------- */
 function show(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));renderAll();scrollTo(0,0)}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
-function renderAll(){renderCar();renderCot();if($('vApo').classList.contains('on'))renderApo();if($('vSim').classList.contains('on'))renderSim();$('verTxt').textContent=APP_VER}
+/* ---------- Bloqueo con Face ID (llave de acceso del iPhone) + código de reserva ----------
+   La huella de la cara nunca sale del iPhone: la app solo recibe un "sí, es él". */
+const LK='inversion_lock';
+const getLock=()=>{try{return JSON.parse(localStorage.getItem(LK)||'null')}catch(e){return null}};
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),deb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+async function hashPin(p){return b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('inversion:'+p)))}
+function renderLock(){const L=getLock();
+  $('bqTxt').textContent=L?'Activado. Al abrir la app, o al volver a ella tras un minuto fuera, te pedirá Face ID (o tu código).':'Desactivado. Cualquiera con tu móvil desbloqueado puede abrir la app.';
+  $('bqAlta').style.display=L?'none':'block';$('bqOff').style.display=L?'block':'none'}
+$('bqOn').onclick=async()=>{
+  const pin=$('bqPin').value.trim();if(!/^\d{4,8}$/.test(pin))return toast('Pon un código de 4 a 8 cifras',1);
+  if(!window.PublicKeyCredential||!(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(()=>false)))return toast('Este dispositivo no permite Face ID en la web',1);
+  try{const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Mi inversión',id:location.hostname},
+      user:{id:rnd(16),name:'Mi inversión',displayName:'Mi inversión'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,attestation:'none'}});
+    localStorage.setItem(LK,JSON.stringify({id:b64(c.rawId),pin:await hashPin(pin)}));$('bqPin').value='';renderLock();toast('Face ID activado')}
+  catch(e){toast('No se activó: '+(e.name==='NotAllowedError'?'cancelado':e.message),1)}};
+$('bqOff').onclick=()=>{if(!confirm('¿Quitar el bloqueo? La app se abrirá sin pedir nada.'))return;localStorage.removeItem(LK);renderLock();toast('Bloqueo quitado')};
+const desbloquear=()=>{$('lock').classList.remove('on');$('lockPin').value='';$('lockMsg').textContent='';$('lockPinBox').style.display='none'};
+async function faceID(auto){const L=getLock();if(!L)return desbloquear();
+  try{const r=await navigator.credentials.get({publicKey:{challenge:rnd(32),rpId:location.hostname,allowCredentials:[{type:'public-key',id:deb64(L.id)}],userVerification:'required',timeout:60000}});
+    const fl=new Uint8Array(r.response.authenticatorData)[32];if(fl&4)desbloquear();else $('lockMsg').textContent='No se pudo comprobar. Prueba otra vez o usa el código.'}
+  catch(e){if(!auto)$('lockMsg').textContent='No se pudo usar Face ID. Prueba otra vez o usa el código.'}}
+$('lockFace').onclick=()=>faceID(false);
+$('lockUsarPin').onclick=()=>{$('lockPinBox').style.display='block';$('lockPin').focus()};
+$('lockPinOk').onclick=async()=>{const L=getLock();if(L&&await hashPin($('lockPin').value.trim())===L.pin)desbloquear();else{$('lockMsg').textContent='Código incorrecto';$('lockPin').value=''}};
+$('lockPin').onkeydown=e=>{if(e.key==='Enter')$('lockPinOk').click()};
+let fuera=0;
+document.addEventListener('visibilitychange',()=>{if(!getLock())return;
+  if(document.hidden)fuera=Date.now();else if(fuera&&Date.now()-fuera>60000){$('lock').classList.add('on');faceID(true)}});
+if(getLock())faceID(true);
+
+function renderAll(){renderLock();renderCar();renderCot();if($('vApo').classList.contains('on'))renderApo();if($('vSim').classList.contains('on'))renderSim();$('verTxt').textContent=APP_VER}
 
 load();renderAll();actualizarCotizaciones(false);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!S.cot||Date.now()-S.cot>5*60000))actualizarCotizaciones(false)});
