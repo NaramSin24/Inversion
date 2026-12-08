@@ -373,9 +373,23 @@ body.ocu #apoImp,body.ocu #sNuc{-webkit-text-security:disc}
   <button id="gxCon" style="width:100%;text-align:left">🏦 Conexión con el banco</button>
   <button id="gxCat" class="mt" style="width:100%;text-align:left">🏷️ Categorías y presupuestos</button>
   <button id="gxReg" class="mt" style="width:100%;text-align:left">🔁 Reglas automáticas</button>
+  <button id="gxCic" class="mt" style="width:100%;text-align:left">📅 Inicio del mes (de nómina a nómina)</button>
   <button id="gxImp" class="mt" style="width:100%;text-align:left">📄 Importar Excel o CSV del banco</button>
   <input type="file" id="gxFile" accept=".xlsx,.xls,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" style="display:none">
   <p class="mut small" style="margin:10px 0 0">Al importar no se duplican los movimientos que ya tengas.</p>
+</div></div>
+
+<!-- Inicio del mes -->
+<div class="modal" id="ciModal"><div class="sheet">
+  <div class="shead"><h2>Inicio del mes</h2><button class="sm fit" id="ciClose">Cerrar</button></div>
+  <label style="display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--tx);font-weight:500;margin:6px 0"><input type="radio" name="ciModo" value="nomina" style="width:auto;margin-top:3px"><span><b>De nómina a nómina</b> (recomendado)<br><span class="mut small">El mes empieza el día que cobras. Lo cobrado a finales de noviembre cuenta como «diciembre», que es cuando lo gastas.</span></span></label>
+  <label style="display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--tx);font-weight:500;margin:6px 0"><input type="radio" name="ciModo" value="natural" style="width:auto;margin-top:3px"><span><b>Mes natural</b> (del 1 al último día)</span></label>
+  <div id="ciNom">
+    <label for="ciDia">Día habitual de cobro</label><input id="ciDia" type="number" inputmode="numeric" min="1" max="28">
+    <label for="ciPat">¿Cuál es la nómina que abre el mes?</label><select id="ciPat"></select>
+    <p class="mut small" style="margin:6px 0 0">Si esa nómina llega unos días antes o después (por un festivo o un fin de semana), el mes empieza ese día. Si no hay nómina elegida, empieza siempre el día habitual.</p>
+  </div>
+  <button class="pri mt" id="ciOk" style="width:100%">Guardar</button>
 </div></div>
 
 <!-- Conexión -->
@@ -696,7 +710,7 @@ function renderCot(){
 }
 
 /* ---------- Ajustes ---------- */
-const APP_VER='11 · 8 dic 2026';
+const APP_VER='12 · 8 dic 2026';
 async function compartir(blob,nombre,tipo){const file=new File([blob],nombre,{type:tipo});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombre});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -731,8 +745,32 @@ const GASTOS0=()=>({cfg:{url:'',token:'',ult:0,conectado:false,valido:null,cuent
 function normGastos(){const g=S.gastos||{};const b=GASTOS0();S.gastos=Object.assign(b,g,{cfg:Object.assign(b.cfg,g.cfg||{})});if(!S.gastos.cats||!S.gastos.cats.length)S.gastos.cats=b.cats}
 const G=()=>S.gastos;
 const catDe=id=>G().cats.find(c=>c.id===id);
-const mesDe=f=>f.slice(0,7);
-const mesHoy=()=>hoyISO().slice(0,7);
+// El "mes" de la contabilidad va de nómina a nómina (o mes natural, si se elige)
+const mesDe=f=>periodoDe(f);
+const mesHoy=()=>periodoDe(hoyISO());
+function ciclo(){const c=G().cfg;if(!c.ciclo)c.ciclo={modo:'nomina',dia:25,patron:''};return c.ciclo}
+const sumaMesK=(k,d)=>{const [y,m]=k.split('-').map(Number);return new Date(Date.UTC(y,m-1+d,1)).toISOString().slice(0,7)};
+const sumaDias=(f,n)=>{const x=new Date(f+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+let _ini={},_firma='';
+// Día en que empieza el periodo que lleva el nombre del mes k (p. ej. "2026-12" empieza con la nómina de finales de noviembre)
+function inicioDe(k){const ci=ciclo();if(ci.modo==='natural')return k+'-01';
+  const firma=ci.modo+'|'+ci.dia+'|'+ci.patron+'|'+Object.keys(G().movs).length;if(firma!==_firma){_ini={};_firma=firma}
+  if(_ini[k])return _ini[k];
+  const base=sumaMesK(k,-1)+'-'+p2(Math.min(28,Math.max(1,+ci.dia||25)));let ini=base;
+  if(ci.patron){const P=ci.patron.toUpperCase(),lo=sumaDias(base,-8),hi=sumaDias(base,5);
+    const fs=Object.values(G().movs).filter(v=>v.imp>0&&v.f>=lo&&v.f<=hi&&((v.con||'')+' '+(v.cp||'')).toUpperCase().includes(P)).map(v=>v.f).sort();if(fs.length)ini=fs[0]}
+  return _ini[k]=ini}
+function periodoDe(f){if(!f)return'';if(ciclo().modo==='natural')return f.slice(0,7);let k=f.slice(0,7);
+  if(f>=inicioDe(sumaMesK(k,1)))return sumaMesK(k,1);if(f<inicioDe(k))return sumaMesK(k,-1);return k}
+const fCortaD=f=>{const d=new Date(f+'T12:00');return d.getDate()+' '+MESES[d.getMonth()].slice(0,3)};
+function rangoDe(k){const a=inicioDe(k),sig=inicioDe(sumaMesK(k,1)),fin=sumaDias(sig,-1),hoy=hoyISO();
+  if(ciclo().modo==='natural')return'';return fCortaD(a)+' – '+(k===mesHoy()&&fin>=hoy?'próxima nómina (~'+fCortaD(fin)+')':fCortaD(fin))}
+// Busca tu nómina: ingreso grande que llega en la última decena del mes
+function candidatasNomina(){const g={};for(const v of Object.values(G().movs)){if(v.imp<300)continue;const k=sugerenciaRegla(v);if(!k)continue;
+    (g[k]=g[k]||{k,n:0,tarde:0,ult:null}).n++;if(+v.f.slice(8)>=20)g[k].tarde++;if(!g[k].ult||v.f>g[k].ult.f)g[k].ult=v}
+  return Object.values(g).sort((a,b)=>b.tarde-a.tarde||b.n-a.n)}
+function detectarNomina(){const ci=ciclo();if(ci.modo!=='nomina'||ci.patron||ci.detectado)return;const c=candidatasNomina().find(x=>x.tarde>0);
+  if(c){ci.patron=c.k;ci.detectado=1;save();setTimeout(()=>toast('Tu mes empieza con la nómina «'+c.k+'». Puedes cambiarlo en ··· → Inicio del mes'),600)}}
 const nombreMes=m=>{const s=MESES[+m.slice(5,7)-1];return s[0].toUpperCase()+s.slice(1)+' '+m.slice(0,4)};
 const sumaMes=(m)=>{let gas=0,ing=0;for(const v of Object.values(G().movs)){if(mesDe(v.f)!==m)continue;for(const [c,i] of partes(v)){const t=(catDe(c)||{}).t;if(t==='t')continue;if(i<0)gas+=-i;else ing+=i}}return{gas,ing}};
 // Un movimiento puede estar dividido entre categorías: devuelve [[cat,importe],...]
@@ -792,10 +830,10 @@ function ajustaCuenta(elegida){const c=G().cfg;
 /* ---------- Pantalla principal ---------- */
 let gFiltro='todo',gSelModo=false,gSelIds=new Set();
 function renderGas(){
-  normGastos();const g=G(),c=g.cfg;if(!g.mes)g.mes=mesHoy();const m=g.mes;
-  const {gas,ing}=sumaMes(m),ant=(()=>{const d=new Date(m+'-01');d.setMonth(d.getMonth()-1);return d.toISOString().slice(0,7)})(),pa=sumaMes(ant);
+  normGastos();detectarNomina();const g=G(),c=g.cfg;if(!g.mes||g.mes>mesHoy())g.mes=mesHoy();const m=g.mes;
+  const {gas,ing}=sumaMes(m),ant=sumaMesK(m,-1),pa=sumaMes(ant);
   const dif=pa.gas?(gas-pa.gas)*100/pa.gas:null;
-  $('gRes').innerHTML=`<div class="mesnav"><button id="gPrev">‹</button><h2>${nombreMes(m)}</h2><button id="gNext" ${m>=mesHoy()?'disabled style="opacity:.3"':''}>›</button></div>
+  $('gRes').innerHTML=`<div class="mesnav"><button id="gPrev">‹</button><div style="text-align:center"><h2>${nombreMes(m)}</h2>${rangoDe(m)?`<div class="mut small">${rangoDe(m)}</div>`:''}</div><button id="gNext" ${m>=mesHoy()?'disabled style="opacity:.3"':''}>›</button></div>
     ${c.saldo!=null?`<div class="between mt"><span class="mut small">Saldo BBVA</span><b class="num">${eur(c.saldo)}</b></div><div class="mut small" style="text-align:right">${c.saldoF?'actualizado '+new Date(c.saldoF).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div>`:''}
     <div class="gkpi"><div><span>Gastado</span><b class="down">${eur(gas)}</b></div><div><span>Ingresado</span><b class="up">${eur(ing)}</b></div><div><span>Ahorro</span><b class="${ing-gas>=0?'up':'down'}">${signo(ing-gas)}</b></div></div>
     ${dif!=null?`<div class="mut small" style="margin-top:8px">${dif>=0?'▲':'▼'} ${pct(Math.abs(dif),0)} de gasto respecto a ${MESES[+ant.slice(5,7)-1]}${m===mesHoy()?' (mes en curso)':''}</div>`:''}`;
@@ -820,7 +858,7 @@ function renderGas(){
       <div class="vl"><b class="num">${eur(v)}</b><span class="mut">${gas?pct(v*100/gas,0):''}</span></div></div><div class="gbar"><i class="${cl}" style="width:${Math.min(100,ratio*100)}%"></i></div></div>`}).join(''):'<div class="mut small mt">Este mes todavía no hay gastos.</div>');
   $('gCats').querySelectorAll('.ct').forEach(d=>d.onclick=()=>{gFiltro=d.dataset.c==='_'?'sin':d.dataset.c;renderGas();$('gMovsCard').scrollIntoView({behavior:'smooth'})});
   renderMovs();renderEvo()}
-function cambiaMes(d){const x=new Date(G().mes+'-01');x.setMonth(x.getMonth()+d);G().mes=x.toISOString().slice(0,7);gFiltro='todo';save();renderGas()}
+function cambiaMes(d){G().mes=sumaMesK(G().mes,d);gFiltro='todo';save();renderGas()}
 function renderMovs(){
   const g=G(),m=g.mes;let vs=Object.values(g.movs).filter(v=>mesDe(v.f)===m);
   const usadas=[...new Set(vs.flatMap(v=>partes(v).map(p=>p[0])).filter(Boolean))].map(catDe).filter(Boolean);
@@ -852,7 +890,7 @@ $('gSelMover').onclick=()=>{if(!gSelIds.size)return toast('Marca algún movimien
   $('mcModal').classList.add('on')};
 $('mcClose').onclick=()=>$('mcModal').classList.remove('on');
 function renderEvo(){
-  const ms=[];const d=new Date(mesHoy()+'-01');for(let i=11;i>=0;i--){const x=new Date(d);x.setMonth(d.getMonth()-i);ms.push(x.toISOString().slice(0,7))}
+  const ms=[];for(let i=11;i>=0;i--)ms.push(sumaMesK(mesHoy(),-i));
   const vals=ms.map(m=>sumaMes(m)),max=Math.max(1,...vals.flatMap(v=>[v.gas,v.ing]));
   if(!vals.some(v=>v.gas||v.ing)){$('gEvo').innerHTML='<div class="mut small">Aparecerá cuando tengas movimientos de varios meses.</div>';return}
   const W=340,H=150,bw=W/12;
@@ -930,6 +968,15 @@ $('gxCon').onclick=()=>{$('gxModal').classList.remove('on');abrirConexion()};
 $('gxCat').onclick=()=>{$('gxModal').classList.remove('on');abrirCats()};
 $('gxReg').onclick=()=>{$('gxModal').classList.remove('on');abrirReglas()};
 $('gxImp').onclick=()=>$('gxFile').click();
+$('gxCic').onclick=()=>{$('gxModal').classList.remove('on');const ci=ciclo();
+  document.querySelectorAll('input[name=ciModo]').forEach(r=>r.checked=r.value===ci.modo);$('ciDia').value=ci.dia||25;
+  const cs=candidatasNomina();if(ci.patron&&!cs.some(x=>x.k===ci.patron))cs.unshift({k:ci.patron,n:0,ult:null});
+  $('ciPat').innerHTML='<option value="">Ninguna: empezar siempre el día habitual</option>'+cs.map(x=>`<option value="${esc(x.k)}"${x.k===ci.patron?' selected':''}>${esc(x.k)}${x.ult?' · '+eur0(x.ult.imp)+' el '+fCortaD(x.ult.f):''}</option>`).join('');
+  $('ciNom').style.display=ci.modo==='nomina'?'':'none';$('ciModal').classList.add('on')};
+document.querySelectorAll('input[name=ciModo]').forEach(r=>r.onchange=()=>$('ciNom').style.display=r.value==='nomina'&&r.checked?'':'none');
+$('ciClose').onclick=()=>$('ciModal').classList.remove('on');
+$('ciOk').onclick=()=>{const ci=ciclo(),m=document.querySelector('input[name=ciModo]:checked');ci.modo=m?m.value:'nomina';ci.dia=Math.min(28,Math.max(1,num($('ciDia').value)||25));ci.patron=$('ciPat').value;ci.detectado=1;
+  _firma='';G().mes=mesHoy();save();$('ciModal').classList.remove('on');renderGas();toast(ci.modo==='natural'?'Mes natural':'El mes empieza con tu nómina')};
 $('gSync').onclick=()=>sincronizar(true);
 
 /* ---------- Conexión ---------- */
