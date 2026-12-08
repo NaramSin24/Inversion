@@ -696,7 +696,7 @@ function renderCot(){
 }
 
 /* ---------- Ajustes ---------- */
-const APP_VER='10 · 8 dic 2026';
+const APP_VER='11 · 8 dic 2026';
 async function compartir(blob,nombre,tipo){const file=new File([blob],nombre,{type:tipo});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombre});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -757,11 +757,12 @@ async function sincronizar(manual){
   const c=G().cfg;if(!c.url||!c.token){if(manual){toast('Primero configura la conexión con el banco');abrirConexion()}return}
   if(sincronizando)return;sincronizando=true;$('gSync').textContent='Actualizando…';$('gSync').disabled=true;
   try{
-    const p=await srv('/ping');c.conectado=p.conectado;c.valido=p.valido_hasta;c.cuentas=p.cuentas||[];
+    const p=await srv('/ping');c.conectado=p.conectado;c.valido=p.valido_hasta;c.cuentas=p.cuentas||[];ajustaCuenta();
     if(!p.conectado){if(manual)toast('Falta autorizar BBVA: ··· → Conexión → Conectar',1);return}
-    const s=await srv('/saldo');const cu=(s.cuentas||[])[0];if(cu&&cu.saldo!=null){c.saldo=cu.saldo;c.saldoF=Date.now()}
+    if(!c.cuenta){if(c.cuentas.length===1)ajustaCuenta(c.cuentas[0]);else{toast('Elige qué cuenta de BBVA quieres seguir');abrirConexion();return}}
+    const s=await srv('/saldo?cuenta='+encodeURIComponent(c.cuenta));const cu=(s.cuentas||[])[0];if(cu&&cu.saldo!=null){c.saldo=cu.saldo;c.saldoF=Date.now()}
     const desde=c.ult?new Date(c.ult-12*864e5).toISOString().slice(0,10):new Date(Date.now()-90*864e5).toISOString().slice(0,10);
-    const r=await srv('/movimientos?desde='+desde);const n=fusionar(r.movimientos||[],desde);
+    const r=await srv('/movimientos?desde='+desde+'&cuenta='+encodeURIComponent(c.cuenta));const n=fusionar(r.movimientos||[],desde);
     c.ult=Date.now();save();
     if(manual||n)toast(n?n+' movimiento'+(n>1?'s':'')+' nuevo'+(n>1?'s':''):'Todo al día');
   }catch(e){if(manual||e.status===401)toast(e.status===401?'La llave no coincide con la del servidor':'No se pudo actualizar: '+e.message,1)}
@@ -781,6 +782,12 @@ function fusionar(lista,desde){const M=G().movs;let nuevos=0;const llegan=new Se
   // Pendientes que el banco ya no devuelve (anulados)
   for(const v of Object.values(M))if(v.o==='bbva'&&v.est==='PDNG'&&v.f>=desde&&!llegan.has(v.id))delete M[v.id];
   return nuevos}
+
+// La cuenta elegida se recuerda por su IBAN (el identificador interno cambia al renovar el permiso)
+const ibanCorto=i=>(i||'').replace(/\s/g,'').replace(/^(.{4}).*(.{4})$/,'$1 •••• $2');
+function ajustaCuenta(elegida){const c=G().cfg;
+  if(elegida){c.cuenta=elegida.uid;c.cuentaIban=elegida.iban;return}
+  const m=(c.cuentas||[]).find(x=>c.cuentaIban&&x.iban===c.cuentaIban);c.cuenta=m?m.uid:null}
 
 /* ---------- Pantalla principal ---------- */
 let gFiltro='todo',gSelModo=false,gSelIds=new Set();
@@ -928,7 +935,11 @@ $('gSync').onclick=()=>sincronizar(true);
 /* ---------- Conexión ---------- */
 function abrirConexion(){const c=G().cfg;$('cnUrl').value=c.url||'';$('cnTok').value=c.token||'';$('cnRes').innerHTML='';pintaCon();$('cnModal').classList.add('on')}
 function pintaCon(){const c=G().cfg;
-  $('cnEstado').innerHTML=c.conectado?`<div class="aviso" style="background:#2e7d3220;border-color:#2e7d3255">✅ Conectado con BBVA${c.valido?' hasta el '+new Date(c.valido).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}):''}${c.cuentas&&c.cuentas[0]?'<br><span class="small">'+esc(c.cuentas[0].nombre||'')+' '+esc((c.cuentas[0].iban||'').replace(/\s/g,'').replace(/^(.{4}).*(.{4})$/,'$1 •••• $2'))+'</span>':''}</div>`:'<p class="mut small" style="margin-top:0">Sigue los pasos en orden. Tu contraseña de BBVA nunca pasa por aquí: autorizas en la web o app de BBVA.</p>';
+  $('cnEstado').innerHTML=c.conectado?`<div class="aviso" style="background:#2e7d3220;border-color:#2e7d3255">✅ Conectado con BBVA${c.valido?' hasta el '+new Date(c.valido).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}):''}</div>`+
+    ((c.cuentas||[]).length?`<label>Cuenta que quieres seguir (la de tus gastos del día a día)</label>`+c.cuentas.map(x=>`<label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--tx);font-weight:500;margin:6px 0;padding:8px 10px;background:var(--card);border:1px solid var(--line);border-radius:10px"><input type="radio" name="cnCta" value="${esc(x.uid)}" ${x.uid===c.cuenta?'checked':''} style="width:auto"> <span>${esc(x.nombre||'Cuenta')} <b class="num">${esc(ibanCorto(x.iban))}</b></span></label>`).join(''):'')
+    :'<p class="mut small" style="margin-top:0">Sigue los pasos en orden. Tu contraseña de BBVA nunca pasa por aquí: autorizas en la web o app de BBVA.</p>';
+  $('cnEstado').querySelectorAll('input[name=cnCta]').forEach(r=>r.onchange=()=>{const x=c.cuentas.find(y=>y.uid===r.value);const antes=c.cuentaIban;ajustaCuenta(x);
+    if(antes&&antes!==x.iban){c.ult=0;c.saldo=null}save();toast('Siguiendo la cuenta '+ibanCorto(x.iban));sincronizar(false)});
   $('cnOff').style.display=c.conectado?'':'none';$('cnGo').textContent=c.conectado?'4. Renovar permiso BBVA':'4. Conectar BBVA'}
 $('cnClose').onclick=()=>{$('cnModal').classList.remove('on');renderGas()};
 $('cnUrl').onchange=()=>{let u=$('cnUrl').value.trim();if(u&&!/^https:\/\//.test(u))u='https://'+u.replace(/^http:\/\//,'');G().cfg.url=u.replace(/\/+$/,'');$('cnUrl').value=G().cfg.url;save()};
