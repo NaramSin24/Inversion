@@ -472,12 +472,15 @@ function filaActivo(a,totGrupo){
     <div class="wtxt"><span>Peso ${pct(w)}</span><span>${estadoPeso(a,w)}</span></div>`:''}</div>`;
 }
 function renderCar(){
-  const inv=suma(S.activos,a=>a.valor),costo=suma(S.activos,a=>a.invertido),liq=suma(S.cuentas,c=>c.saldo),tot=inv+liq,g=inv-costo;
+  const inv=suma(S.activos,a=>a.valor),costo=suma(S.activos,a=>a.invertido),liq=suma(S.cuentas,c=>c.saldo),g=inv-costo;
+  const gc=S.gastos&&S.gastos.cfg||{},bb=gc.conectado&&gc.saldo!=null?num(gc.saldo):null,tot=inv+liq+(bb||0);
   const nuc=suma(grupo('nucleo'),a=>a.valor),sat=suma(grupo('satelite'),a=>a.valor);
+  const w=x=>tot>0?Math.max(0,x)*100/tot:0;
   $('hero').innerHTML=`<h3 style="color:#ffffffcc">Patrimonio total</h3><div class="big num">${eur(tot)}</div>
     <div class="sub num">Invertido ${eur0(costo)} · vale ${eur0(inv)} · <b style="white-space:nowrap">${g>=0?'+':'−'}${eur0(Math.abs(g))}${costo?' ('+pct(g*100/costo)+')':''}</b></div>
-    <div class="mix">${tot?`<i style="width:${nuc*100/tot}%;background:#7fe0c2"></i><i style="width:${sat*100/tot}%;background:#f2c46d"></i><i style="width:${liq*100/tot}%;background:#ffffffaa"></i>`:''}</div>
-    <div class="leg"><span>■ Núcleo ${tot?pct(nuc*100/tot,0):''}</span>${sat?`<span style="color:#f2c46d">■ Satélite ${pct(sat*100/tot,0)}</span>`:''}<span>□ Liquidez ${tot?pct(liq*100/tot,0):''}</span></div>`;
+    ${bb!=null?`<div class="sub num" style="margin-top:2px">Cuentas ${eur0(liq)} · BBVA día a día ${eur0(bb)}${gc.saldoF?' <span style="opacity:.75">('+new Date(gc.saldoF).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+')</span>':''}</div>`:''}
+    <div class="mix">${tot?`<i style="width:${w(nuc)}%;background:#7fe0c2"></i><i style="width:${w(sat)}%;background:#f2c46d"></i><i style="width:${w(liq)}%;background:#ffffffaa"></i>${bb!=null?`<i style="width:${w(bb)}%;background:#9ec9ff"></i>`:''}`:''}</div>
+    <div class="leg"><span>■ Inversión ${tot?pct(w(nuc),0):''}</span>${sat?`<span style="color:#f2c46d">■ Satélite ${pct(w(sat),0)}</span>`:''}<span>□ Ahorro ${tot?pct(w(liq),0):''}</span>${bb!=null?`<span style="color:#cfe3ff">■ BBVA ${pct(w(bb),0)}</span>`:''}</div>`;
   const ns=grupo('nucleo'),so=suma(ns,a=>a.objetivo);
   $('nucTot').textContent=eur(nuc);
   $('nucleo').innerHTML=(ns.length?ns.map(a=>filaActivo(a,nuc)).join(''):'<div class="mut small mt">Añade tus ETF con "+ Inversión".</div>')
@@ -710,7 +713,7 @@ function renderCot(){
 }
 
 /* ---------- Ajustes ---------- */
-const APP_VER='12 · 8 dic 2026';
+const APP_VER='13 · 8 dic 2026';
 async function compartir(blob,nombre,tipo){const file=new File([blob],nombre,{type:tipo});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombre});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -804,7 +807,7 @@ async function sincronizar(manual){
     c.ult=Date.now();save();
     if(manual||n)toast(n?n+' movimiento'+(n>1?'s':'')+' nuevo'+(n>1?'s':''):'Todo al día');
   }catch(e){if(manual||e.status===401)toast(e.status===401?'La llave no coincide con la del servidor':'No se pudo actualizar: '+e.message,1)}
-  finally{sincronizando=false;$('gSync').textContent='↻ Actualizar';$('gSync').disabled=false;renderGas()}}
+  finally{sincronizando=false;$('gSync').textContent='↻ Actualizar';$('gSync').disabled=false;renderGas();renderCar()}}
 // Mezcla lo que llega del banco sin duplicar y conservando tus categorías
 function fusionar(lista,desde){const M=G().movs;let nuevos=0;const llegan=new Set(lista.map(m=>'b:'+m.id));
   for(const m of lista){const id='b:'+m.id;const prev=M[id];
@@ -843,6 +846,8 @@ function renderGas(){
   if(sc.length)av.push(`<div class="bandeja" id="gBand"><span style="font-size:22px">📥</span><b>${sc.length} movimiento${sc.length>1?'s':''} sin clasificar</b><span class="mut">Clasificar ›</span></div>`);
   if(c.valido){const d=Math.ceil((new Date(c.valido)-Date.now())/864e5);if(d<=10)av.push(`<div class="aviso mt" id="gRenov">${d>0?'El permiso de BBVA caduca en '+d+' día'+(d>1?'s':''):'El permiso de BBVA ha caducado'}. <b>Toca aquí para renovarlo</b> (2 minutos).</div>`)}
   if(!c.url&&!Object.keys(g.movs).length)av.push(`<div class="aviso mt" id="gConf">Para que tus movimientos lleguen solos, configura la <b>conexión con BBVA</b> (toca aquí). También puedes importar el Excel del banco desde ···</div>`);
+  const fs=Object.values(g.movs).map(v=>v.f).sort(),primero=fs[0];
+  if(primero&&inicioDe(m)<primero&&sumaDias(inicioDe(sumaMesK(m,1)),-1)>=primero)av.push(`<div class="aviso mt">Este mes está <b>incompleto</b>: los movimientos empiezan el ${fCortaD(primero)} (el banco solo da los últimos 90 días). Si quieres completarlo, importa el Excel de BBVA desde ···</div>`);
   $('gAvisos').innerHTML=av.join('');
   if($('gBand'))$('gBand').onclick=()=>clasificarCola();if($('gRenov'))$('gRenov').onclick=()=>abrirConexion();if($('gConf'))$('gConf').onclick=()=>abrirConexion();
   // Categorías del mes
@@ -1106,6 +1111,7 @@ $('ojo').onclick=()=>{oculto=!oculto;try{localStorage.setItem('inversion_ocultar
 function renderAll(){renderLock();pintaOjo();renderCar();renderCot();if($('vApo').classList.contains('on'))renderApo();if($('vSim').classList.contains('on'))renderSim();if($('vGas').classList.contains('on'))renderGas();$('verTxt').textContent=APP_VER}
 
 load();normGastos();renderAll();actualizarCotizaciones(false);
+if(G().cfg.conectado&&Date.now()-(G().cfg.ult||0)>30*6e4)setTimeout(()=>sincronizar(false),1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!S.cot||Date.now()-S.cot>5*60000))actualizarCotizaciones(false)});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 </script>
