@@ -1,0 +1,171 @@
+// Servidor de IA de «Mi inversión» (Cloudflare Workers AI).
+// Va aparte del servidor del banco: si algo falla aquí, el banco no se entera.
+//
+// Qué necesita en Cloudflare:
+//   · Enlace de tipo «Workers AI» con el nombre de variable AI
+//   · Secreto APP_TOKEN con la misma llave que muestra la app
+//
+// Con el plan gratuito de Workers no se cobra nada: si un día se gasta la
+// cuota gratuita, la IA deja de contestar hasta el día siguiente.
+
+const MODELOS = [
+  '@cf/openai/gpt-oss-120b',            // el mejor de los gratuitos para redactar en español
+  '@cf/google/gemma-4-26b-a4b-it',      // reserva, más barato
+  '@cf/meta/llama-4-scout-17b-16e-instruct',
+];
+
+const REGLAS = `Eres el asistente de la app personal «Mi inversión» de un inversor particular español.
+Escribe siempre en español de España, claro y breve, con euros en formato español (1.234,56 €).
+Usa solo los datos que te pasan; si falta un dato, dilo en vez de inventarlo.
+Formato: párrafos cortos y listas con guiones. Puedes usar **negrita**. Nada de tablas.`;
+
+const ORIGENES = ['https://naramsin24.github.io'];
+
+export default {
+  async fetch(req, env) {
+    const origen = req.headers.get('Origin') || '';
+    const cors = {
+      'Access-Control-Allow-Origin': ORIGENES.includes(origen) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origen) ? origen : ORIGENES[0],
+      'Access-Control-Allow-Headers': 'Content-Type, X-Llave',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Vary': 'Origin',
+    };
+    const json = (d, st = 200) => new Response(JSON.stringify(d), { status: st, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' } });
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+
+    const ruta = new URL(req.url).pathname.replace(/\/+$/, '') || '/';
+    if (ruta === '/' || ruta === '/ping') {
+      const llaveOk = !!env.APP_TOKEN && req.headers.get('X-Llave') === env.APP_TOKEN;
+      return json({ ok: true, servicio: 'ia', ia: !!env.AI, llave: !!env.APP_TOKEN, llaveOk });
+    }
+    if (!env.APP_TOKEN || req.headers.get('X-Llave') !== env.APP_TOKEN) return json({ error: 'Llave incorrecta' }, 401);
+    if (!env.AI) return json({ error: 'Falta el enlace de Workers AI (nombre de variable AI)' }, 500);
+    if (req.method !== 'POST') return json({ error: 'Método no permitido' }, 405);
+
+    let b;
+    try { b = await req.json(); } catch (e) { return json({ error: 'Petición no válida' }, 400); }
+    const ctx = String(b.contexto || '').slice(0, 12000);
+
+    try {
+      if (ruta === '/preguntar') {
+        const q = String(b.pregunta || '').trim().slice(0, 1000);
+        if (!q) return json({ error: 'Falta la pregunta' }, 400);
+        const hist = (Array.isArray(b.historial) ? b.historial : []).slice(-6)
+          .filter(m => m && (m.role === 'user' || m.role === 'assistant'))
+          .map(m => ({ role: m.role, content: String(m.content || '').slice(0, 2000) }));
+        const r = await pedir(env, [
+          { role: 'system', content: REGLAS + '\n\nDATOS ACTUALES DE LA CARTERA:\n' + ctx },
+          ...hist,
+          { role: 'user', content: q },
+        ], 1200);
+        return json(r);
+      }
+
+      if (ruta === '/informe') {
+        const r = await pedir(env, [
+          { role: 'system', content: REGLAS },
+          { role: 'user', content: `Redacta un informe de mi cartera con estos datos.
+Estructura: 1) Resumen en dos frases. 2) Cómo va cada inversión (ganancia, peso frente a su objetivo). 3) Aportaciones: ritmo de los últimos meses. 4) Liquidez y cuentas. 5) Dos o tres cosas a vigilar, sin recomendar operaciones.
+Máximo 350 palabras.
+
+DATOS:
+${ctx}` },
+        ], 1500);
+        return json(r);
+      }
+
+      if (ruta === '/noticias') {
+        const consultas = [...new Set((Array.isArray(b.consultas) ? b.consultas : []).map(s => String(s).trim()).filter(Boolean))].slice(0, 6);
+        consultas.push('bolsas mercados');
+        const listas = await Promise.all(consultas.map(q => titulares(q)));
+        const vistos = new Set(), todos = [];
+        listas.forEach((l, i) => l.slice(0, 6).forEach(t => {
+          const k = t.titulo.toLowerCase().slice(0, 60);
+          if (!vistos.has(k)) { vistos.add(k); todos.push({ ...t, tema: consultas[i] }); }
+        }));
+        todos.sort((a, b) => (b.t || 0) - (a.t || 0));
+        const lista = todos.slice(0, 30);
+        if (!lista.length) return json({ texto: 'No he encontrado titulares recientes.', titulares: [] });
+        const r = await pedir(env, [
+          { role: 'system', content: REGLAS },
+          { role: 'user', content: `Estos son titulares de la última semana sobre los mercados de mis ETF (${consultas.join(', ')}).
+Resume en 5 a 8 guiones qué ha pasado y a qué parte de mi cartera afecta cada cosa. Usa solo lo que dicen los titulares, sin inventar cifras.
+Termina con una frase de contexto, sin predicciones.
+
+MIS INVERSIONES:
+${ctx}
+
+TITULARES:
+${lista.map(t => `- [${t.tema}] ${t.titulo}${t.fuente ? ' (' + t.fuente + ')' : ''}${t.fecha ? ' · ' + t.fecha : ''}`).join('\n')}` },
+        ], 1500);
+        return json({ ...r, titulares: lista });
+      }
+    } catch (e) {
+      return json({ error: String(e && e.message || e) }, 502);
+    }
+    return json({ error: 'Ruta desconocida' }, 404);
+  },
+};
+
+// Pregunta a la IA, probando el siguiente modelo si uno falla
+async function pedir(env, messages, max) {
+  let ultimo;
+  for (const modelo of MODELOS) {
+    try {
+      const r = await env.AI.run(modelo, { messages, max_tokens: max, temperature: 0.3 });
+      const t = limpiar(texto(r));
+      if (t) return { texto: t, modelo };
+      ultimo = new Error('Respuesta vacía');
+    } catch (e) { ultimo = e; }
+  }
+  const m = String(ultimo && ultimo.message || ultimo || '');
+  if (/neuron|quota|limit|4006|capacity/i.test(m)) throw new Error('Se ha gastado la cuota gratuita de hoy. Vuelve a probar mañana.');
+  throw new Error('La IA no ha contestado: ' + m);
+}
+
+// Las respuestas llegan con formas distintas según el modelo
+function texto(r) {
+  if (!r) return '';
+  if (typeof r === 'string') return r;
+  if (typeof r.response === 'string') return r.response;
+  const c = r.choices && r.choices[0];
+  if (c && c.message && typeof c.message.content === 'string') return c.message.content;
+  if (c && typeof c.text === 'string') return c.text;
+  if (Array.isArray(r.output)) {
+    for (const o of r.output) {
+      if (o && o.type === 'message' && Array.isArray(o.content)) {
+        const t = o.content.map(x => x && (x.text || '')).join('');
+        if (t) return t;
+      }
+    }
+  }
+  if (r.result) return texto(r.result);
+  return '';
+}
+const limpiar = t => String(t || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+
+// Titulares de Google Noticias (España, última semana)
+async function titulares(q) {
+  try {
+    const u = 'https://news.google.com/rss/search?q=' + encodeURIComponent(q + ' when:7d') + '&hl=es&gl=ES&ceid=ES:es';
+    const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (MiInversion)' }, cf: { cacheTtl: 1800 } });
+    if (!r.ok) return [];
+    const xml = await r.text();
+    const items = xml.split('<item>').slice(1);
+    return items.map(it => {
+      const tag = n => { const m = it.match(new RegExp('<' + n + '[^>]*>([\\s\\S]*?)</' + n + '>')); return m ? desXML(m[1]) : ''; };
+      const fuente = tag('source');
+      let titulo = tag('title');
+      if (fuente && titulo.endsWith(' - ' + fuente)) titulo = titulo.slice(0, -(fuente.length + 3));
+      const pd = Date.parse(tag('pubDate')) || 0;
+      const link = tag('link');
+      return {
+        titulo, fuente, t: pd,
+        fecha: pd ? new Date(pd).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'Europe/Madrid' }) : '',
+        link: /^https:\/\//.test(link) ? link : '',
+      };
+    }).filter(x => x.titulo);
+  } catch (e) { return []; }
+}
+const desXML = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').trim();

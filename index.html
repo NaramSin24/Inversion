@@ -160,6 +160,19 @@ body.ocu #apoImp,body.ocu #sNuc{-webkit-text-security:disc}
 .regla input[type=text]{margin-top:6px;font-size:14px;padding:7px 9px}
 .mvbig{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
 .sp{display:flex;gap:6px;align-items:center;margin-top:6px}.sp select{flex:1}.sp input{width:110px;flex:none}
+/* Asistente (IA) */
+textarea{width:100%;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;font-size:16px;resize:vertical;margin-top:10px;display:block}
+.iacab{display:flex;align-items:center;gap:8px}.iacab b{flex:1}.iacab .x{border:0;background:none;color:var(--mut);padding:2px 6px;font-size:16px}
+.iaq{background:var(--card2);border-radius:12px;padding:8px 10px;font-weight:600;margin-top:8px}
+.iares{margin-top:6px}.iares p{margin:7px 0}.iares ul{margin:6px 0;padding-left:20px}.iares li{margin:4px 0}.iares .iah{font-weight:700;margin:12px 0 4px}
+.iapie{font-size:11px;color:var(--mut);margin-top:8px}
+.iatit{list-style:none;padding:0;margin:6px 0 0}.iatit li{padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.iatit li:last-child{border-bottom:0}
+.iatit a{color:var(--tx);text-decoration:none}.iatit span{display:block;font-size:11px;color:var(--mut)}
+details>summary{cursor:pointer;color:var(--ac);font-weight:600;font-size:13px;margin-top:10px}
+.pensando{display:flex;align-items:center;gap:10px;color:var(--mut)}
+.pensando i{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--ac);border-radius:50%;animation:gira .8s linear infinite;flex:none}
+@keyframes gira{to{transform:rotate(360deg)}}
+#iaSug{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -265,6 +278,24 @@ body.ocu #apoImp,body.ocu #sNuc{-webkit-text-security:disc}
     <div class="card"><h2>Evolución</h2><div id="gEvo" class="mt"></div></div>
   </section>
 
+  <!-- ASISTENTE (IA) -->
+  <section id="vIA" class="view">
+    <div class="card" id="iaAviso" style="display:none"></div>
+    <div class="card" id="iaPanel">
+      <div class="between"><h2>Asistente</h2><button class="sm fit" id="iaCfgBtn">Conexión</button></div>
+      <p class="mut small" style="margin:4px 0 0">Responde con tus datos reales, usando la IA de tu Cloudflare.</p>
+      <div class="row mt"><button class="pri" id="iaInf">📊 Informe</button><button id="iaNot">📰 Noticias</button></div>
+    </div>
+    <div class="card">
+      <h2>Pregúntale</h2>
+      <div class="chips mt" id="iaSug"></div>
+      <textarea id="iaQ" rows="3" placeholder="Escribe tu pregunta sobre tu cartera…"></textarea>
+      <button class="pri mt" id="iaAsk" style="width:100%">Preguntar</button>
+    </div>
+    <div id="iaOut"></div>
+    <div class="between small mut" style="padding:8px 4px"><span>Las respuestas se guardan solo en este móvil.</span><button class="link fit" id="iaBorrar">Borrar historial</button></div>
+  </section>
+
   <!-- AJUSTES -->
   <section id="vAju" class="view">
     <div class="card">
@@ -295,6 +326,7 @@ body.ocu #apoImp,body.ocu #sNuc{-webkit-text-security:disc}
   <button data-v="vApo"><span class="i">➕</span>Aportar</button>
   <button data-v="vSim"><span class="i">📈</span>Simular</button>
   <button data-v="vGas"><span class="i">💳</span>Gastos</button>
+  <button data-v="vIA"><span class="i">✨</span>Asistente</button>
   <button data-v="vAju"><span class="i">⚙️</span>Ajustes</button>
 </nav>
 
@@ -421,6 +453,18 @@ body.ocu #apoImp,body.ocu #sNuc{-webkit-text-security:disc}
   <div id="rgLista"></div>
   <div class="row mt"><input id="rgTxt" placeholder="Texto (ej.: CONSUM)"><select id="rgCat" class="fit" style="width:auto"></select><button class="fit" id="rgAdd">Añadir</button></div>
   <button class="mt" id="rgAplicar" style="width:100%">Aplicar reglas a lo que está sin clasificar</button>
+</div></div>
+<!-- Conexión IA -->
+<div class="modal" id="iaModal"><div class="sheet">
+  <div class="shead"><h2>Conexión de la IA</h2><button class="sm fit" id="iaClose">Cerrar</button></div>
+  <p class="mut small" style="margin-top:0">La IA funciona en un servidor tuyo de Cloudflare (Worker <b>ia</b>), aparte del del banco. Gratis hasta un límite diario.</p>
+  <label>1. Dirección de tu servidor de IA</label>
+  <input id="iaUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://ia.tu-nombre.workers.dev">
+  <label>2. Llave de la app</label>
+  <div class="row"><input id="iaTok" readonly placeholder="Pulsa «Generar»" style="font-family:ui-monospace,Menlo,monospace;font-size:13px"><button class="fit sm" id="iaGen">Generar</button><button class="fit sm" id="iaCopy">Copiar</button></div>
+  <p class="mut small" style="margin:6px 0 0">Pégala en el Worker <b>ia</b> como secreto <b>APP_TOKEN</b>. <span id="iaTokNota"></span></p>
+  <button class="mt" id="iaPing" style="width:100%">3. Comprobar servidor</button>
+  <div id="iaRes" class="small mt" style="line-height:1.7"></div>
 </div></div>
 <div id="toast"></div>
 
@@ -713,7 +757,7 @@ function renderCot(){
 }
 
 /* ---------- Ajustes ---------- */
-const APP_VER='14 · 8 dic 2026';
+const APP_VER='15 · 12 dic 2026';
 async function compartir(blob,nombre,tipo){const file=new File([blob],nombre,{type:tipo});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombre});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -1105,6 +1149,123 @@ $('gxFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
     save();renderGas();toast(nuevos+' movimiento'+(nuevos!==1?'s':'')+' importado'+(nuevos!==1?'s':'')+(rep?' · '+rep+' ya estaban':''))}
   catch(err){toast('No pude leer el archivo: '+(err.message||err),1)}};
 
+
+/* =====================================================================
+   ASISTENTE · IA en tu servidor de Cloudflare (Workers AI)
+   Manda a tu Worker «ia» un resumen de tus datos; el Worker pregunta a la IA
+   y devuelve el texto. Nada se guarda fuera de este móvil.
+   ===================================================================== */
+function IA(){if(!S.ia||typeof S.ia!=='object')S.ia={};const i=S.ia;i.url=i.url||'';i.token=i.token||'';if(!Array.isArray(i.hist))i.hist=[];
+  if(!i.token&&S.gastos&&S.gastos.cfg&&S.gastos.cfg.token)i.token=S.gastos.cfg.token;
+  if(!i.url&&S.gastos&&S.gastos.cfg&&/^https:\/\/banco\./.test(S.gastos.cfg.url||''))i.sugUrl=S.gastos.cfg.url.replace(/^https:\/\/banco\./,'https://ia.');
+  return i}
+let iaOcupado=false;
+const SUGERENCIAS=['¿Cómo va mi cartera desde que empecé?','¿Qué ETF está más lejos de su objetivo?','¿Cuánto he aportado este año?','¿Qué parte de mi patrimonio está en liquidez?'];
+const f2=n=>(+n||0).toFixed(2),p1=n=>(+n||0).toFixed(1);
+
+// Resumen de tus datos para la IA (con las cuentas ya hechas, para que no tenga que calcular)
+function contextoIA(){
+  const inv=suma(S.activos,a=>a.valor),costo=suma(S.activos,a=>a.invertido),liq=suma(S.cuentas,c=>c.saldo);
+  const gc=S.gastos&&S.gastos.cfg||{},bb=gc.conectado&&gc.saldo!=null?num(gc.saldo):null,tot=inv+liq+(bb||0);
+  const L=['Fecha de hoy: '+hoyISO()+(S.act?' · valores actualizados el '+S.act:''),
+    `Patrimonio total: ${f2(tot)} €.`,
+    `Inversiones: valen ${f2(inv)} €, dinero invertido ${f2(costo)} €, ganancia ${f2(inv-costo)} €${costo?' ('+p1((inv-costo)*100/costo)+' %)':''}; son el ${tot?p1(inv*100/tot):0} % del patrimonio.`,
+    `Cuentas y liquidez: ${f2(liq)} €${bb!=null?'; cuenta del día a día (BBVA): '+f2(bb)+' €':''}.`];
+  for(const [g,nom] of [['nucleo','Núcleo indexado'],['satelite','Satélite']]){const as=grupo(g);if(!as.length)continue;const tg=suma(as,a=>a.valor);
+    L.push(`\n${nom} (total ${f2(tg)} €):`);
+    for(const a of as){const v=num(a.valor),c=num(a.invertido),w=tg?v*100/tg:0;
+      const obj=rango(a)?`rango objetivo ${a.objMin}–${a.objMax} %`:num(a.objetivo)?`objetivo ${p1(a.objetivo)} % (desviación ${(w-num(a.objetivo)>=0?'+':'')+p1(w-num(a.objetivo))} puntos)`:'sin objetivo';
+      L.push(`- ${a.nombre}${a.ticker||a.isin?' ('+[a.ticker,a.isin].filter(Boolean).join(', ')+')':''}: vale ${f2(v)} €, invertido ${f2(c)} €, ganancia ${f2(v-c)} €${c?' ('+p1((v-c)*100/c)+' %)':''}; peso ${p1(w)} % del grupo, ${obj}`
+        +(num(a.precio)?`; precio ${num(a.precio)} €`+(num(a.prev)?`, hoy ${((a.precio-a.prev)>=0?'+':'')+((a.precio-a.prev)*100/a.prev).toFixed(2)} %`:''):'')+(a.plan?`; plan automático ${a.plan} €/mes`:''))}}
+  if(S.cuentas.length){L.push('\nCuentas:');for(const c of S.cuentas)L.push(`- ${c.nombre}${c.banco?' ('+c.banco+')':''}: ${f2(c.saldo)} €${num(c.tae)?', '+num(c.tae)+' % TAE':''}`)}
+  const ap=S.aportes.slice().sort((a,b)=>a.fecha<b.fecha?-1:1);
+  if(ap.length){const porMes={},porAno={};for(const p of ap){const m=p.fecha.slice(0,7),y=p.fecha.slice(0,4);porMes[m]=(porMes[m]||0)+num(p.imp);porAno[y]=(porAno[y]||0)+num(p.imp)}
+    L.push(`\nAportaciones registradas: ${ap.length}, desde el ${ap[0].fecha}, total ${f2(suma(ap,p=>p.imp))} €.`);
+    L.push('Por año: '+Object.entries(porAno).map(([y,v])=>`${y}: ${f2(v)} €`).join('; ')+'.');
+    L.push('Últimos meses: '+Object.entries(porMes).slice(-12).map(([m,v])=>`${m}: ${f2(v)} €`).join('; ')+'.');
+    L.push('Últimas aportaciones (fecha · inversión · importe): '+ap.slice(-8).map(p=>`${p.fecha} · ${p.nombre} · ${f2(p.imp)} €`).join('; ')+'.')}
+  else L.push('\nTodavía no hay aportaciones registradas en la app.');
+  L.push(`\nSimulador: aportación mensual prevista ${f2(S.sim.nucleo)} €; escenarios anuales malo ${S.sim.mal} %, medio ${S.sim.med} %, optimista ${S.sim.opt} %; inflación ${S.sim.inf} %. (Son supuestos del usuario, no previsiones.)`);
+  return L.join('\n');
+}
+// De «iShares Core MSCI World UCITS ETF (Acc)» a «MSCI World», para buscar noticias
+function temaDe(a){const t=(a.nombre||'')+' '+(a.ticker||'');if(/\b(oro|gold)\b/i.test(t))return'precio del oro';
+  const s=(a.nombre||'').replace(/\(.*?\)/g,' ').replace(/\b(iShares|Vanguard|Xtrackers|Amundi|SPDR|Invesco|Lyxor|HSBC|UBS|WisdomTree|Fidelity|JPMorgan|Franklin|Core|Prime|UCITS|ETF|ETC|Acc|Dist|Inc|USD|EUR|Swap|Physical|Index|Fund|Tracker|1C|1D|C|D)\b/gi,' ').replace(/[-–·|]/g,' ').replace(/\s+/g,' ').trim();
+  return s||a.ticker||''}
+
+async function iaSrv(ruta,cuerpo){const c=IA();if(!c.url||!c.token)throw new Error('Configura primero la conexión de la IA');
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),100000);
+  try{const r=await fetch(c.url.replace(/\/+$/,'')+ruta,{method:cuerpo?'POST':'GET',headers:{'X-Llave':c.token,'Content-Type':'application/json'},body:cuerpo?JSON.stringify(cuerpo):undefined,signal:ctl.signal});
+    let j={};try{j=await r.json()}catch(e){}
+    if(!r.ok){const e=new Error(j.error||('El servidor respondió con un error '+r.status));e.status=r.status;throw e}return j}
+  finally{clearTimeout(t)}}
+function errIA(e){return e.status===401?'La llave no coincide. Revisa APP_TOKEN en el Worker ia.':e.name==='AbortError'?'La IA ha tardado demasiado. Prueba otra vez.':/Failed to fetch|Load failed|NetworkError/i.test(e.message||'')?'No se puede llegar al servidor de IA. Revisa la conexión o la dirección.':e.message||String(e)}
+
+async function pedirIA(tipo,q){
+  if(iaOcupado)return;const c=IA();if(!c.url||!c.token){abrirIA();return}
+  if(!S.activos.length&&tipo!=='not')return toast('Primero añade tus inversiones en Cartera',1);
+  iaOcupado=true;pintaBotonesIA();
+  $('iaOut').insertAdjacentHTML('afterbegin',`<div class="card mt" id="iaEspera"><div class="pensando"><i></i><span>${tipo==='inf'?'Preparando el informe…':tipo==='not'?'Buscando noticias y resumiéndolas…':'Pensando…'}</span></div></div>`);
+  try{let r;
+    if(tipo==='inf')r=await iaSrv('/informe',{contexto:contextoIA()});
+    else if(tipo==='not'){const temas=[...new Set(S.activos.map(temaDe).filter(Boolean))];r=await iaSrv('/noticias',{consultas:temas,contexto:contextoIA()});r.temas=temas}
+    else{const reciente=c.hist.filter(h=>h.tipo==='q'&&Date.now()-h.t<30*6e4).slice(0,3).reverse();
+      const historial=reciente.flatMap(h=>[{role:'user',content:h.q},{role:'assistant',content:h.texto}]);
+      r=await iaSrv('/preguntar',{pregunta:q,contexto:contextoIA(),historial})}
+    c.hist.unshift({id:nid('ia'),tipo,t:Date.now(),q:q||'',texto:String(r.texto||''),modelo:r.modelo||'',titulares:(r.titulares||[]).slice(0,30),temas:r.temas||null});
+    c.hist=c.hist.slice(0,15);save();if(tipo==='q')$('iaQ').value=''}
+  catch(e){toast(errIA(e),1)}
+  finally{iaOcupado=false;renderIA()}}
+
+// Texto de la IA → HTML seguro (solo negritas, listas y títulos)
+function mdIA(t){let h='',ul=false;
+  for(let l of esc(t).split('\n')){l=l.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|\s)\*(\S[^*]*?)\*(?=\s|$|[.,;:])/g,'$1<i>$2</i>');
+    const li=l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/);
+    if(li&&!/^\s*\d+[.)]\s+<b>[^<]*<\/b>\s*$/.test(l)){if(!ul){h+='<ul>';ul=true}h+='<li>'+li[1]+'</li>';continue}
+    if(ul){h+='</ul>';ul=false}
+    const hd=l.match(/^\s*#{1,4}\s+(.*)/)||l.match(/^\s*(\d+[.)]\s+<b>[^<]*<\/b>)\s*$/)||l.match(/^\s*(<b>[^<]*<\/b>:?)\s*$/);
+    if(hd){h+='<p class="iah">'+hd[1].replace(/<\/?b>/g,'')+'</p>';continue}
+    if(l.trim())h+='<p>'+l+'</p>'}
+  if(ul)h+='</ul>';return h}
+
+function pintaBotonesIA(){for(const id of ['iaInf','iaNot','iaAsk'])$(id).disabled=iaOcupado;$('iaAsk').textContent=iaOcupado?'Esperando a la IA…':'Preguntar'}
+function renderIA(){const c=IA();
+  const sinConf=!c.url||!c.token;
+  $('iaAviso').style.display=sinConf?'block':'none';
+  if(sinConf)$('iaAviso').innerHTML=`<h2>Conecta tu IA</h2><p class="mut small">Necesita un pequeño servidor tuyo en Cloudflare (Worker <b>ia</b>, gratuito). Cuando lo tengas creado, pon aquí su dirección y la llave.</p><button class="pri" style="width:100%" onclick="abrirIA()">Configurar la conexión</button>`;
+  $('iaSug').innerHTML=SUGERENCIAS.map(s=>`<button class="chip" data-q="${esc(s)}">${esc(s)}</button>`).join('');
+  pintaBotonesIA();
+  const TIT={inf:'📊 Informe de la cartera',not:'📰 Noticias de tus ETF',q:'💬 Pregunta'};
+  $('iaOut').innerHTML=c.hist.map(h=>`<div class="card mt"><div class="iacab"><b>${TIT[h.tipo]||''}</b><span class="mut small">${new Date(h.t).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span><button class="x" data-del="${h.id}" aria-label="Borrar">✕</button></div>
+    ${h.q?`<div class="iaq">${esc(h.q)}</div>`:''}<div class="iares">${mdIA(h.texto)}</div>
+    ${h.titulares&&h.titulares.length?`<details><summary>Ver los ${h.titulares.length} titulares</summary><ul class="iatit">${h.titulares.map(t=>`<li>${/^https:\/\//.test(t.link||'')?`<a href="${esc(t.link)}" target="_blank" rel="noopener">${esc(t.titulo)}</a>`:esc(t.titulo)}<span>${esc([t.fuente,t.fecha].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul></details>`:''}
+    <div class="iapie">${h.temas?'Temas: '+esc(h.temas.join(', '))+' · ':''}${esc((h.modelo||'').replace(/^@cf\/[^/]+\//,''))} · Texto generado por IA: puede equivocarse.</div></div>`).join('');
+}
+$('iaInf').onclick=()=>pedirIA('inf');
+$('iaNot').onclick=()=>pedirIA('not');
+$('iaAsk').onclick=()=>{const q=$('iaQ').value.trim();if(!q)return toast('Escribe una pregunta',1);pedirIA('q',q)};
+$('iaSug').onclick=e=>{const b=e.target.closest('[data-q]');if(!b||iaOcupado)return;$('iaQ').value=b.dataset.q;pedirIA('q',b.dataset.q)};
+$('iaOut').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;const c=IA();c.hist=c.hist.filter(h=>h.id!==b.dataset.del);save();renderIA()};
+$('iaBorrar').onclick=()=>{const c=IA();if(!c.hist.length)return;if(!confirm('¿Borrar todas las respuestas guardadas?'))return;c.hist=[];save();renderIA()};
+$('iaCfgBtn').onclick=()=>abrirIA();
+
+// Conexión
+function abrirIA(){const c=IA();$('iaUrl').value=c.url||c.sugUrl||'';$('iaTok').value=c.token||'';$('iaRes').innerHTML='';
+  $('iaTokNota').textContent=c.token&&S.gastos&&S.gastos.cfg&&c.token===S.gastos.cfg.token?'Es la misma llave que la del banco.':'';
+  if(!c.url&&c.sugUrl){c.url=c.sugUrl;save()}
+  $('iaModal').classList.add('on')}
+$('iaClose').onclick=()=>{$('iaModal').classList.remove('on');renderIA()};
+$('iaModal').onclick=e=>{if(e.target.id==='iaModal'){$('iaModal').classList.remove('on');renderIA()}};
+$('iaUrl').onchange=()=>{let u=$('iaUrl').value.trim();if(u&&!/^https:\/\//.test(u))u='https://'+u.replace(/^http:\/\//,'');IA().url=u.replace(/\/+$/,'');$('iaUrl').value=IA().url;save()};
+$('iaGen').onclick=()=>{const c=IA();if(c.token&&!confirm('Ya tienes una llave. Si generas otra, tendrás que cambiarla también en el Worker ia. ¿Seguir?'))return;
+  const b=crypto.getRandomValues(new Uint8Array(32));c.token=btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');$('iaTok').value=c.token;$('iaTokNota').textContent='';save();toast('Llave creada. Cópiala a Cloudflare')};
+$('iaCopy').onclick=async()=>{const c=IA();if(!c.token)return toast('Primero pulsa «Generar»',1);try{await navigator.clipboard.writeText(c.token);toast('Llave copiada')}catch(e){$('iaTok').select();toast('Selecciónala y cópiala a mano',1)}};
+$('iaPing').onclick=async()=>{$('iaUrl').onchange();const res=$('iaRes');res.innerHTML='Comprobando…';
+  try{const j=await iaSrv('/ping');
+    res.innerHTML=[['El servidor responde',j.servicio==='ia'],['Workers AI enlazado (variable AI)',j.ia],['Llave guardada en Cloudflare (APP_TOKEN)',j.llave],['La llave coincide con la de este móvil',j.llaveOk]]
+      .map(([t,ok])=>(ok?'✅ ':'❌ ')+t).join('<br>')+(j.servicio!=='ia'?'<br>Esa dirección no es la del Worker ia (¿has puesto la del banco?).':'')}
+  catch(e){res.innerHTML='❌ '+esc(errIA(e))}};
+
 /* ---------- Navegación ---------- */
 function show(v){if(v==='vGas'&&G().cfg.conectado&&Date.now()-(G().cfg.ult||0)>30*6e4)setTimeout(()=>sincronizar(false),50);document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));renderAll();scrollTo(0,0)}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
@@ -1145,7 +1306,7 @@ const OJO_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
   OJO_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M2 2l20 20"/></svg>';
 function pintaOjo(){$('ojo').innerHTML=oculto?OJO_OFF:OJO_ON;$('ojo').setAttribute('aria-label',oculto?'Mostrar saldos':'Ocultar saldos');document.body.classList.toggle('ocu',oculto)}
 $('ojo').onclick=()=>{oculto=!oculto;try{localStorage.setItem('inversion_ocultar',oculto?'1':'0')}catch(e){}pintaOjo();renderAll()};
-function renderAll(){renderLock();pintaOjo();renderCar();renderCot();if($('vApo').classList.contains('on'))renderApo();if($('vSim').classList.contains('on'))renderSim();if($('vGas').classList.contains('on'))renderGas();$('verTxt').textContent=APP_VER}
+function renderAll(){renderLock();pintaOjo();renderCar();renderCot();if($('vApo').classList.contains('on'))renderApo();if($('vSim').classList.contains('on'))renderSim();if($('vGas').classList.contains('on'))renderGas();if($('vIA').classList.contains('on'))renderIA();$('verTxt').textContent=APP_VER}
 
 load();normGastos();renderAll();actualizarCotizaciones(false);
 if(G().cfg.conectado&&Date.now()-(G().cfg.ult||0)>30*6e4)setTimeout(()=>sincronizar(false),1500);
