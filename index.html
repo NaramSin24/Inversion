@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Inversión">
-<meta name="theme-color" content="#f3f6f4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1513" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0e0e0e">
+<meta name="color-scheme" content="dark">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
@@ -16,16 +16,16 @@
 <style>
 :root{
   --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
-  --bg:#f3f6f4;--card:#ffffff;--card2:#eaf0ec;--line:#dbe4de;--tx:#16211c;--mut:#66756d;
-  --ac:#1f6f5c;--ac2:#2f9478;--up:#2e7d32;--down:#c0392b;--warn:#b7791f;
-  --c1:#1f6f5c;--c2:#d0893a;--c3:#4f6bb0;--c4:#c9a227;--c5:#8e5bb5;--c6:#3b9fb0;--c7:#b5475a;--c8:#6b8e23
+  --bg:#f7f5f2;--card:#ffffff;--card2:#f0ece6;--line:#e4ded6;--tx:#141414;--mut:#6e6861;
+  --ac:#FF7A1A;--ac2:#ff9a4d;--act:#B4470A;--on-ac:#141414;--hero:#141414;--serif:"Libre Baskerville",Baskerville,Georgia,"Times New Roman",serif;--up:#2e7d32;--down:#c0392b;--warn:#b7791f;
+  --c1:#FF7A1A;--c2:#8a8178;--c3:#4f6bb0;--c4:#c9a227;--c5:#8e5bb5;--c6:#3b9fb0;--c7:#b5475a;--c8:#6b8e23
 }
-@media (prefers-color-scheme: dark){:root{--bg:#0f1513;--card:#17201c;--card2:#1f2a25;--line:#2b3832;--tx:#e6efe9;--mut:#93a59b;--ac:#45b394;--ac2:#5cc7a8;--up:#5cbf69;--down:#e5735f}}
+:root{color-scheme:dark;--bg:#0e0e0e;--card:#181818;--card2:#222222;--line:#2e2e2e;--tx:#f2efea;--mut:#a39d95;--ac:#FF7A1A;--ac2:#ff9a4d;--act:#FF8A3D;--hero:#1d1d1d;--up:#5cbf69;--down:#e5735f}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--tx)}
 body{font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Arial,sans-serif;padding-bottom:calc(78px + var(--sab))}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + var(--sat)) 16px 8px;display:flex;align-items:center;justify-content:space-between}
-h1{font-size:22px;margin:0;letter-spacing:-.01em}
+h1{font-size:21px;margin:0;font-family:var(--serif);font-weight:700}
 h2{font-size:17px;margin:0}
 h3{font-size:12px;margin:0;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
 main{max-width:720px;margin:0 auto;padding:6px 14px 14px}
@@ -36,10 +36,10 @@ main{max-width:720px;margin:0 auto;padding:6px 14px 14px}
 .up{color:var(--up)}.down{color:var(--down)}
 button{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 button:active{transform:scale(.98)}
-button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+button.pri{background:var(--ac);border-color:var(--ac);color:var(--on-ac)}
 button.dan{color:var(--down)}
 button.sm{padding:6px 10px;font-size:13px}
-button.link{border:0;background:none;color:var(--ac);padding:4px 0}
+button.link{border:0;background:none;color:var(--act);padding:4px 0}
 input,select{width:100%;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;font-size:16px}
 label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:12px 0 4px}
 .row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>.fit{flex:0 0 auto}
@@ -47,8 +47,8 @@ label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:12px 
 .wrap{flex-wrap:wrap}
 
 /* Patrimonio */
-#hero{background:linear-gradient(135deg,var(--ac),#14493d);color:#fff;border:0}
-#hero .big{font-size:34px;font-weight:800;letter-spacing:-.02em;margin:2px 0}
+#hero{background:var(--hero);color:#fff;border:0;border-bottom:4px solid var(--ac)}
+#hero .big{font-size:32px;font-weight:700;letter-spacing:-.01em;margin:4px 0;font-family:var(--serif)}
 #hero .sub{opacity:.9;font-size:14px}
 #hero .mix{display:flex;height:8px;border-radius:99px;overflow:hidden;background:#ffffff33;margin-top:12px}
 #hero .mix i{display:block;height:100%}
@@ -89,7 +89,7 @@ tr:last-child td{border-bottom:0}
 .esc div{cursor:pointer}
 .seg{display:grid;gap:6px;margin-top:6px}
 .seg button{border:1px solid var(--line);background:var(--card2);color:var(--tx);border-radius:10px;padding:10px 0;font:inherit;font-weight:600;font-size:15px;cursor:pointer}
-.seg button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.seg button.on{background:var(--ac);border-color:var(--ac);color:var(--on-ac)}
 .seg button.on.mal{background:var(--down);border-color:var(--down)}
 .seg button.on.opt{background:var(--up);border-color:var(--up)}
 .big{font-size:34px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums;margin:4px 0 2px}
@@ -102,7 +102,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ac)}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + var(--sab))}
 nav button{flex:1;background:transparent;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:6px 2px}
 nav button .i{font-size:20px;line-height:1}
-nav button.on{color:var(--ac)}
+nav button.on{color:var(--act)}
 .view{display:none}.view.on{display:block}
 .modal{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:20}
 .modal.on{display:flex}
@@ -116,7 +116,7 @@ body.ocu #apoImp,body.ocu #sNuc{-webkit-text-security:disc}
 #lock .ic{font-size:54px}
 #lock button{max-width:280px;width:100%}
 #lockPin{max-width:200px;text-align:center;font-size:22px;letter-spacing:6px}
-#toast{position:fixed;left:50%;bottom:calc(90px + var(--sab));transform:translateX(-50%);background:#1f6f5c;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:40;display:none;max-width:90vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(90px + var(--sab));transform:translateX(-50%);background:#141414;color:#fff;padding:10px 16px;border:1px solid #3a3a3a;border-radius:10px;font-size:14px;z-index:40;display:none;max-width:90vw;text-align:center}
 #toast.err{background:#9b2c2c}
 /* Gastos */
 .gkpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
@@ -149,7 +149,7 @@ body.ocu #apoImp,body.ocu #sNuc{-webkit-text-security:disc}
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;border-radius:99px;padding:6px 11px;font-size:13px;background:var(--card2);border:1px solid var(--line);color:var(--tx);font-weight:600}
-.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.chip.on{background:var(--ac);border-color:var(--ac);color:var(--on-ac)}
 .catg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .catg button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;font-size:12px;font-weight:600;background:var(--card);min-width:0}
 .catg button span{font-size:22px;line-height:1}
@@ -168,7 +168,7 @@ textarea{width:100%;background:var(--card);color:var(--tx);border:1px solid var(
 .iapie{font-size:11px;color:var(--mut);margin-top:8px}
 .iatit{list-style:none;padding:0;margin:6px 0 0}.iatit li{padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.iatit li:last-child{border-bottom:0}
 .iatit a{color:var(--tx);text-decoration:none}.iatit span{display:block;font-size:11px;color:var(--mut)}
-details>summary{cursor:pointer;color:var(--ac);font-weight:600;font-size:13px;margin-top:10px}
+details>summary{cursor:pointer;color:var(--act);font-weight:600;font-size:13px;margin-top:10px}
 .pensando{display:flex;align-items:center;gap:10px;color:var(--mut)}
 .pensando i{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--ac);border-radius:50%;animation:gira .8s linear infinite;flex:none}
 @keyframes gira{to{transform:rotate(360deg)}}
@@ -179,8 +179,8 @@ details>summary{cursor:pointer;color:var(--ac);font-weight:600;font-size:13px;ma
 <div id="lock">
   <div class="ic">🔒</div>
   <h2 style="margin:0">Mi inversión</h2>
-  <button id="lockFace" style="background:var(--ac);color:#fff;border-color:var(--ac)">Desbloquear con Face ID</button>
-  <button class="sec" id="lockUsarPin" style="background:none;border:none;color:var(--ac)">Usar código</button>
+  <button id="lockFace" style="background:var(--ac);color:var(--on-ac);border-color:var(--ac)">Desbloquear con Face ID</button>
+  <button class="sec" id="lockUsarPin" style="background:none;border:none;color:var(--act)">Usar código</button>
   <div id="lockPinBox" style="display:none;width:100%;text-align:center">
     <input id="lockPin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Código"><br>
     <button id="lockPinOk" style="margin-top:10px">Entrar</button>
@@ -239,7 +239,7 @@ details>summary{cursor:pointer;color:var(--ac);font-weight:600;font-size:13px;ma
       <label>Rentabilidad anual de cada escenario (la pones tú)</label>
       <div class="row">
         <div><label style="margin-top:0;color:var(--down)">Malo (%)</label><input id="sMal" type="number" inputmode="decimal" step="0.5"></div>
-        <div><label style="margin-top:0;color:var(--ac)">Medio (%)</label><input id="sMed" type="number" inputmode="decimal" step="0.5"></div>
+        <div><label style="margin-top:0;color:var(--act)">Medio (%)</label><input id="sMed" type="number" inputmode="decimal" step="0.5"></div>
         <div><label style="margin-top:0;color:var(--up)">Optimista (%)</label><input id="sOpt" type="number" inputmode="decimal" step="0.5"></div>
       </div>
       <div class="row">
@@ -523,8 +523,8 @@ function renderCar(){
   $('hero').innerHTML=`<h3 style="color:#ffffffcc">Patrimonio total</h3><div class="big num">${eur(tot)}</div>
     <div class="sub num">Invertido ${eur0(costo)} · vale ${eur0(inv)} · <b style="white-space:nowrap">${g>=0?'+':'−'}${eur0(Math.abs(g))}${costo?' ('+pct(g*100/costo)+')':''}</b></div>
     ${bb!=null?`<div class="sub num" style="margin-top:2px">Cuentas ${eur0(liq)} · BBVA día a día ${eur0(bb)}${gc.saldoF?' <span style="opacity:.75">('+new Date(gc.saldoF).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+')</span>':''}</div>`:''}
-    <div class="mix">${tot?`<i style="width:${w(nuc)}%;background:#7fe0c2"></i><i style="width:${w(sat)}%;background:#f2c46d"></i><i style="width:${w(liq)}%;background:#ffffffaa"></i>${bb!=null?`<i style="width:${w(bb)}%;background:#9ec9ff"></i>`:''}`:''}</div>
-    <div class="leg"><span>■ Inversión ${tot?pct(w(nuc),0):''}</span>${sat?`<span style="color:#f2c46d">■ Satélite ${pct(w(sat),0)}</span>`:''}<span>□ Ahorro ${tot?pct(w(liq),0):''}</span>${bb!=null?`<span style="color:#cfe3ff">■ BBVA ${pct(w(bb),0)}</span>`:''}</div>`;
+    <div class="mix">${tot?`<i style="width:${w(nuc)}%;background:#FF7A1A"></i><i style="width:${w(sat)}%;background:#FFC08A"></i><i style="width:${w(liq)}%;background:#ffffffaa"></i>${bb!=null?`<i style="width:${w(bb)}%;background:#bdb6ad"></i>`:''}`:''}</div>
+    <div class="leg"><span>■ Inversión ${tot?pct(w(nuc),0):''}</span>${sat?`<span style="color:#FFC08A">■ Satélite ${pct(w(sat),0)}</span>`:''}<span>□ Ahorro ${tot?pct(w(liq),0):''}</span>${bb!=null?`<span style="color:#d6d1ca">■ BBVA ${pct(w(bb),0)}</span>`:''}</div>`;
   const ns=grupo('nucleo'),so=suma(ns,a=>a.objetivo);
   $('nucTot').textContent=eur(nuc);
   $('nucleo').innerHTML=(ns.length?ns.map(a=>filaActivo(a,nuc)).join(''):'<div class="mut small mt">Añade tus ETF con "+ Inversión".</div>')
@@ -692,7 +692,7 @@ function renderSim(){
   const f=fin[ix],hoy=sc[ix][0].v,aport=f.ap-sc[ix][0].ap,g=f.v-f.ap;
   const coste=suma(S.activos,a=>a.invertido)+(sm.ctas?suma(S.cuentas,c=>c.saldo):0)+aport,plus=Math.max(0,f.v-coste),imp=impuesto(plus);
   $('sRes').innerHTML=`<div class="mut small">En ${sm.anos} años (${new Date().getFullYear()+ +sm.anos}), escenario ${NOM[ix].toLowerCase()} al ${pct(rs[ix])} anual${sm.real?', en euros de hoy':''}</div>
-    <div class="big" style="color:${['var(--down)','var(--ac)','var(--up)'][ix]}">${eur0(f.v)}</div>
+    <div class="big" style="color:${['var(--down)','var(--act)','var(--up)'][ix]}">${eur0(f.v)}</div>
     <div class="mut small" style="margin-bottom:8px">es lo que tendrías</div>
     <div class="kv"><span>Lo que tienes hoy</span><b>${eur0(hoy)}</b></div>
     <div class="kv"><span>Lo que aportarías (${eur0(num(sm.nucleo))}/mes${num(sm.sube)?' subiendo '+pct(sm.sube)+' al año':''})</span><b>${eur0(aport)}</b></div>
@@ -757,7 +757,7 @@ function renderCot(){
 }
 
 /* ---------- Ajustes ---------- */
-const APP_VER='15 · 12 dic 2026';
+const APP_VER='16 · 12 dic 2026';
 async function compartir(blob,nombre,tipo){const file=new File([blob],nombre,{type:tipo});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombre});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
