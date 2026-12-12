@@ -4,6 +4,8 @@
 // Qué necesita en Cloudflare:
 //   · Enlace de tipo «Workers AI» con el nombre de variable AI
 //   · Secreto APP_TOKEN con la misma llave que muestra la app
+//   · (Opcional, para sincronizar) enlace «Espacio de nombres de KV» con el nombre DATOS.
+//     Ahí se guarda tu copia CIFRADA en el móvil: este servidor no puede leerla.
 //
 // Con el plan gratuito de Workers no se cobra nada: si un día se gasta la
 // cuota gratuita, la IA deja de contestar hasta el día siguiente.
@@ -36,9 +38,28 @@ export default {
     const ruta = new URL(req.url).pathname.replace(/\/+$/, '') || '/';
     if (ruta === '/' || ruta === '/ping') {
       const llaveOk = !!env.APP_TOKEN && req.headers.get('X-Llave') === env.APP_TOKEN;
-      return json({ ok: true, servicio: 'ia', ia: !!env.AI, llave: !!env.APP_TOKEN, llaveOk });
+      return json({ ok: true, servicio: 'ia', ia: !!env.AI, llave: !!env.APP_TOKEN, llaveOk, datos: !!env.DATOS });
     }
     if (!env.APP_TOKEN || req.headers.get('X-Llave') !== env.APP_TOKEN) return json({ error: 'Llave incorrecta' }, 401);
+
+    // Copia cifrada para sincronizar dispositivos
+    if (ruta === '/datos') {
+      if (!env.DATOS) return json({ error: 'Falta el enlace KV con el nombre DATOS en el Worker ia' }, 500);
+      if (req.method === 'GET') return json((await env.DATOS.get('datos', { type: 'json' })) || {});
+      if (req.method === 'POST') {
+        let d;
+        try { d = await req.json(); } catch (e) { return json({ error: 'Petición no válida' }, 400); }
+        if (typeof d.cifrado !== 'string' || !d.cifrado.startsWith('{') || d.cifrado.length > 20e6) return json({ error: 'Datos no válidos' }, 400);
+        const ant = await env.DATOS.get('datos', { type: 'json' });
+        const t = Number(d.t) || Date.now();
+        if (ant && !d.forzar && t < Number(ant.t || 0)) return json({ error: 'En la nube hay datos más nuevos', t: ant.t }, 409);
+        if (ant) await env.DATOS.put('datos-anterior', JSON.stringify(ant));
+        await env.DATOS.put('datos', JSON.stringify({ cifrado: d.cifrado, t, disp: String(d.disp || '').slice(0, 30), subido: Date.now() }));
+        return json({ ok: true, t });
+      }
+      return json({ error: 'Método no permitido' }, 405);
+    }
+
     if (!env.AI) return json({ error: 'Falta el enlace de Workers AI (nombre de variable AI)' }, 500);
     if (req.method !== 'POST') return json({ error: 'Método no permitido' }, 405);
 

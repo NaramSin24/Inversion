@@ -160,6 +160,14 @@ body.ocu #apoImp,body.ocu #sNuc{-webkit-text-security:disc}
 .regla input[type=text]{margin-top:6px;font-size:14px;padding:7px 9px}
 .mvbig{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
 .sp{display:flex;gap:6px;align-items:center;margin-top:6px}.sp select{flex:1}.sp input{width:110px;flex:none}
+/* Rentabilidad, exposición, bienes */
+.xb{display:grid;grid-template-columns:minmax(0,9em) 1fr 3.6em;gap:8px;align-items:center;font-size:13px;padding:3px 0}
+.xb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xb i{display:block;height:8px;border-radius:99px;background:var(--ac)}
+.xb em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--mut)}
+.xcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 18px}
+.nota{font-size:12px;color:var(--mut);margin:8px 0 0}
+.spark{margin-top:10px}
 /* Asistente (IA) */
 textarea{width:100%;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;font-size:16px;resize:vertical;margin-top:10px;display:block}
 .iacab{display:flex;align-items:center;gap:8px}.iacab b{flex:1}.iacab .x{border:0;background:none;color:var(--mut);padding:2px 6px;font-size:16px}
@@ -200,7 +208,18 @@ details>summary{cursor:pointer;color:var(--act);font-weight:600;font-size:13px;m
     <div class="card mt"><div class="between"><h2>Núcleo indexado</h2><span class="mut small num" id="nucTot"></span></div><div id="nucleo"></div></div>
     <div class="card" id="satCard"><div class="between"><h2>Satélite</h2><span class="mut small num" id="satTot"></span></div><div id="satelite"></div></div>
     <div class="card"><div class="between"><h2>Cuentas y liquidez</h2><span class="mut small num" id="ctaTot"></span></div><div id="cuentas"></div></div>
-    <div class="card"><h2>Si vendieras hoy</h2><div id="impuestos" class="mt"></div></div>
+    <div class="card"><div class="between"><h2>Bienes y deudas</h2><span class="mut small num" id="bdTot"></span></div><div id="bienes"></div>
+      <div class="row mt"><button class="sm" id="addBien">+ Bien</button><button class="sm" id="addDeuda">+ Deuda</button></div></div>
+    <div class="card" id="rentCard"><h2>Rentabilidad real</h2><div id="rent" class="mt"></div></div>
+    <div class="card" id="expCard"><h2>Exposición de tu cartera</h2><div id="expo" class="mt"></div></div>
+    <div class="card"><h2>Si vendieras hoy</h2><div id="impuestos" class="mt"></div>
+      <h3 class="mt">Simular una venta</h3>
+      <label for="fAct">Qué venderías</label><select id="fAct"></select>
+      <div class="row"><div><label for="fImp">Importe a vender (€)</label><input id="fImp" type="number" inputmode="decimal" placeholder="Ej.: 2000"></div>
+        <div><label for="fReal">Ganancias ya hechas este año (€)</label><input id="fReal" type="number" inputmode="decimal" placeholder="0"></div></div>
+      <div id="fRes" class="mt"></div>
+    </div>
+    <button id="pdfBtn" class="mt" style="width:100%">📄 Informe en PDF</button>
   </section>
 
   <!-- APORTAR -->
@@ -246,6 +265,13 @@ details>summary{cursor:pointer;color:var(--act);font-weight:600;font-size:13px;m
         <div><label>Inflación anual (%)</label><input id="sInf" type="number" inputmode="decimal" step="0.1"></div>
         <div><label>Subida anual aportación (%)</label><input id="sSube" type="number" inputmode="decimal" step="0.5"></div>
       </div>
+      <label>Reducir la aportación unos años (opcional)</label>
+      <div class="row">
+        <div><label style="margin-top:0">Desde el año</label><input id="sRedD" type="number" inputmode="numeric" min="1" placeholder="1"></div>
+        <div><label style="margin-top:0">Durante (años)</label><input id="sRedN" type="number" inputmode="numeric" min="0" placeholder="0"></div>
+        <div><label style="margin-top:0">A (€/mes)</label><input id="sRedI" type="number" inputmode="decimal" placeholder="0"></div>
+      </div>
+      <label for="sMeta">Objetivo de patrimonio (€), opcional</label><input id="sMeta" type="number" inputmode="decimal" placeholder="Ej.: 100000">
       <label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--tx)"><input type="checkbox" id="sReal" style="width:auto"> Mostrar en euros de hoy (descontando la inflación)</label>
       <label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--tx);margin-top:6px"><input type="checkbox" id="sCtas" style="width:auto"> Incluir las cuentas (a su interés)</label>
     </div>
@@ -305,9 +331,19 @@ details>summary{cursor:pointer;color:var(--act);font-weight:600;font-size:13px;m
       <input type="file" id="bkFile" accept=".json,application/json" style="display:none">
       <button class="dan mt" id="resetAll">Borrar todo</button>
     </div>
+    <div class="card" id="syCard">
+      <h2>Sincronización entre dispositivos</h2>
+      <p class="mut small">Guarda tus datos cifrados en tu servidor de Cloudflare (Worker ia) para abrir la app también en el Mac. Se cifran aquí con tu frase antes de salir: Cloudflare solo ve un bloque ilegible.</p>
+      <div id="sySt" class="small" style="line-height:1.6"></div>
+      <label for="syFrase">Frase de cifrado (la misma en todos tus dispositivos)</label>
+      <input id="syFrase" type="password" autocomplete="new-password" placeholder="Mínimo 10 caracteres">
+      <label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--tx);margin-top:10px"><input type="checkbox" id="syAuto" style="width:auto"> Sincronizar sola (al abrir y tras cada cambio)</label>
+      <div class="row mt"><button id="sySubir">Subir datos de aquí</button><button id="syBajar">Cargar de la nube</button></div>
+      <p class="nota">Si olvidas la frase, los datos de la nube no se pueden recuperar (los de este móvil siguen intactos). Usa un dispositivo cada vez: gana el último cambio.</p>
+    </div>
     <div class="card">
       <h2>Aviso</h2>
-      <p class="mut small">Herramienta de cálculo personal. Las rentabilidades futuras son supuestos, no previsiones, y nada de lo que muestra es una recomendación de inversión. La estimación de impuestos usa la escala estatal del ahorro (19 % a 30 %) y no tiene en cuenta otras ganancias o pérdidas del año.</p>
+      <p class="mut small">Herramienta de cálculo personal. Las rentabilidades futuras son supuestos, no previsiones, y nada de lo que muestra es una recomendación de inversión. La estimación de impuestos usa la escala estatal del ahorro (19 % a 30 %) y el coste medio de cada ETF (Hacienda aplica FIFO). La composición de los índices es aproximada.</p>
     </div>
     <div class="card">
       <h2>Bloqueo con Face ID</h2>
@@ -338,6 +374,7 @@ details>summary{cursor:pointer;color:var(--act);font-weight:600;font-size:13px;m
   <div class="row"><div><label>ISIN</label><input id="aIsin" autocapitalize="characters"></div></div>
   <div class="row"><div><label>Grupo</label><select id="aGru"><option value="nucleo">Núcleo indexado</option><option value="satelite">Satélite</option></select></div>
     <div><label>Peso objetivo (%)</label><input id="aObj" type="number" inputmode="decimal" step="0.5"></div></div>
+  <label for="aCom">Composición (para la exposición por países y sectores)</label><select id="aCom"></select>
   <label>Rango aceptable (%), opcional</label>
   <div class="row"><input id="aMin" type="number" inputmode="decimal" step="0.5" placeholder="Desde"><span class="fit mut">a</span><input id="aMax" type="number" inputmode="decimal" step="0.5" placeholder="Hasta"></div>
   <p class="mut small" style="margin:4px 0 0">Si pones rango y dejas vacío el objetivo, se usa el centro del rango.</p>
@@ -353,6 +390,17 @@ details>summary{cursor:pointer;color:var(--act);font-weight:600;font-size:13px;m
   <label>Banco</label><input id="cBan" placeholder="N26, BBVA…">
   <div class="row"><div><label>Saldo (€)</label><input id="cSal" type="number" inputmode="decimal"></div><div><label>Interés TAE (%)</label><input id="cTae" type="number" inputmode="decimal" step="0.05"></div></div>
   <div class="row mt"><button class="dan fit" id="cDel">Borrar</button><button class="pri" id="cSave">Guardar</button></div>
+</div></div>
+
+<!-- Bien o deuda -->
+<div class="modal" id="bdModal"><div class="sheet">
+  <div class="shead"><h2 id="bdTit">Bien</h2><button class="sm fit" id="bdClose">Cerrar</button></div>
+  <label for="bdTipo">Tipo</label><select id="bdTipo"><option value="inmueble">🏠 Inmueble</option><option value="vehiculo">🚗 Vehículo</option><option value="otro">📦 Otro bien</option><option value="deuda">💳 Deuda o préstamo</option></select>
+  <label for="bdNom">Nombre</label><input id="bdNom" placeholder="Piso, coche, hipoteca…">
+  <label for="bdVal" id="bdValL">Valor aproximado (€)</label><input id="bdVal" type="number" inputmode="decimal">
+  <div id="bdDeu" class="row"><div><label for="bdCuo">Cuota mensual (€)</label><input id="bdCuo" type="number" inputmode="decimal"></div><div><label for="bdTin">Interés (% TIN)</label><input id="bdTin" type="number" inputmode="decimal" step="0.05"></div></div>
+  <p class="nota" id="bdNota"></p>
+  <div class="row mt"><button class="dan fit" id="bdDel">Borrar</button><button class="pri" id="bdSave">Guardar</button></div>
 </div></div>
 
 <!-- Actualizar todos los valores -->
@@ -488,10 +536,10 @@ const COLORES=['--c1','--c2','--c3','--c4','--c5','--c6','--c7','--c8'];
 
 /* ---------- Datos (solo en este móvil) ---------- */
 const KEY='inversion_v1';
-const VACIO=()=>({activos:[],cuentas:[],aportes:[],sim:{nucleo:0,anos:20,esc:'med',inf:2.5,sube:0,real:false,ctas:false,mal:3,med:6,opt:9},act:''});
+const VACIO=()=>({activos:[],cuentas:[],aportes:[],sim:{nucleo:0,anos:20,esc:'med',inf:2.5,sube:0,real:false,ctas:false,mal:3,med:6,opt:9,redD:1,redN:0,redI:0,meta:0},act:'',patri:[],hist:[],rentIni:'',fisc:{}});
 let S=VACIO();
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.activos)S=Object.assign(VACIO(),j,{sim:Object.assign(VACIO().sim,j.sim||{})})}catch(e){}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No se pudo guardar en el móvil',1)}}
+function save(){try{fotoDiaria()}catch(e){}S.mod=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No se pudo guardar en el móvil',1)}try{syncProgramar()}catch(e){}}
 const grupo=g=>S.activos.filter(a=>a.grupo===g);
 const suma=(arr,f)=>arr.reduce((s,x)=>s+(+f(x)||0),0);
 const colorDe=a=>`var(${COLORES[S.activos.indexOf(a)%COLORES.length]})`;
@@ -517,14 +565,16 @@ function filaActivo(a,totGrupo){
 }
 function renderCar(){
   const inv=suma(S.activos,a=>a.valor),costo=suma(S.activos,a=>a.invertido),liq=suma(S.cuentas,c=>c.saldo),g=inv-costo;
-  const gc=S.gastos&&S.gastos.cfg||{},bb=gc.conectado&&gc.saldo!=null?num(gc.saldo):null,tot=inv+liq+(bb||0);
+  const gc=S.gastos&&S.gastos.cfg||{},bb=gc.conectado&&gc.saldo!=null?num(gc.saldo):null,bi=bienesTot(),de=deudasTot(),tot=inv+liq+(bb||0)+bi;
   const nuc=suma(grupo('nucleo'),a=>a.valor),sat=suma(grupo('satelite'),a=>a.valor);
   const w=x=>tot>0?Math.max(0,x)*100/tot:0;
-  $('hero').innerHTML=`<h3 style="color:#ffffffcc">Patrimonio total</h3><div class="big num">${eur(tot)}</div>
+  $('hero').innerHTML=`<h3 style="color:#ffffffcc">${bi||de?'Patrimonio neto':'Patrimonio total'}</h3><div class="big num">${eur(tot-de)}</div>
     <div class="sub num">Invertido ${eur0(costo)} · vale ${eur0(inv)} · <b style="white-space:nowrap">${g>=0?'+':'−'}${eur0(Math.abs(g))}${costo?' ('+pct(g*100/costo)+')':''}</b></div>
     ${bb!=null?`<div class="sub num" style="margin-top:2px">Cuentas ${eur0(liq)} · BBVA día a día ${eur0(bb)}${gc.saldoF?' <span style="opacity:.75">('+new Date(gc.saldoF).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+')</span>':''}</div>`:''}
-    <div class="mix">${tot?`<i style="width:${w(nuc)}%;background:#FF7A1A"></i><i style="width:${w(sat)}%;background:#FFC08A"></i><i style="width:${w(liq)}%;background:#ffffffaa"></i>${bb!=null?`<i style="width:${w(bb)}%;background:#bdb6ad"></i>`:''}`:''}</div>
-    <div class="leg"><span>■ Inversión ${tot?pct(w(nuc),0):''}</span>${sat?`<span style="color:#FFC08A">■ Satélite ${pct(w(sat),0)}</span>`:''}<span>□ Ahorro ${tot?pct(w(liq),0):''}</span>${bb!=null?`<span style="color:#d6d1ca">■ BBVA ${pct(w(bb),0)}</span>`:''}</div>`;
+    ${bi||de?`<div class="sub num" style="margin-top:2px">${bi?'Bienes '+eur0(bi):''}${bi&&de?' · ':''}${de?'Deudas −'+eur0(de):''}</div>`:''}
+    <div class="mix">${tot?`<i style="width:${w(nuc)}%;background:#FF7A1A"></i><i style="width:${w(sat)}%;background:#FFC08A"></i><i style="width:${w(liq)}%;background:#ffffffaa"></i>${bb!=null?`<i style="width:${w(bb)}%;background:#bdb6ad"></i>`:''}${bi?`<i style="width:${w(bi)}%;background:#7d756c"></i>`:''}`:''}</div>
+    <div class="leg"><span>■ Inversión ${tot?pct(w(nuc),0):''}</span>${sat?`<span style="color:#FFC08A">■ Satélite ${pct(w(sat),0)}</span>`:''}<span>□ Ahorro ${tot?pct(w(liq),0):''}</span>${bb!=null?`<span style="color:#d6d1ca">■ BBVA ${pct(w(bb),0)}</span>`:''}${bi?`<span style="color:#b5ada3">■ Bienes ${pct(w(bi),0)}</span>`:''}</div>`;
+  renderBienes();renderRent();renderExpo();renderFisc();
   const ns=grupo('nucleo'),so=suma(ns,a=>a.objetivo);
   $('nucTot').textContent=eur(nuc);
   $('nucleo').innerHTML=(ns.length?ns.map(a=>filaActivo(a,nuc)).join(''):'<div class="mut small mt">Añade tus ETF con "+ Inversión".</div>')
@@ -561,6 +611,7 @@ function abrirActivo(id){aAct=id?S.activos.find(a=>a.id===id):null;const a=aAct|
   $('aTit').textContent=id?a.nombre:'Nueva inversión';$('aDel').style.display=id?'block':'none';
   $('aNom').value=a.nombre||'';$('aTic').value=a.ticker||'';$('aIsin').value=a.isin||'';$('aYah').value=a.yahoo||'';$('aGru').value=a.grupo||'nucleo';$('aObj').value=a.objetivo??'';$('aMin').value=a.objMin??'';$('aMax').value=a.objMax??'';
   $('aVal').value=a.valor??'';$('aInv').value=a.invertido??'';$('aPar').value=a.part??'';$('aPlan').value=a.plan??'';
+  const det=detectaCompo(a);$('aCom').innerHTML=`<option value="">Automática${det?' ('+COMPO[det].n+')':' (sin detectar)'}</option>`+Object.entries(COMPO).map(([k,c])=>`<option value="${k}">${esc(c.n)}</option>`).join('');$('aCom').value=a.compo||'';
   $('actModal').classList.add('on')}
 $('addAct').onclick=()=>abrirActivo(null);$('aClose').onclick=()=>$('actModal').classList.remove('on');
 $('aSave').onclick=()=>{const nom=$('aNom').value.trim();if(!nom){toast('Ponle nombre',1);return}
@@ -568,7 +619,7 @@ $('aSave').onclick=()=>{const nom=$('aNom').value.trim();if(!nom){toast('Ponle n
   if(mn!==''&&mx!==''&&mn>mx){toast('El rango está al revés',1);return}
   const ob=$('aObj').value===''&&mn!==''&&mx!==''?(mn+mx)/2:num($('aObj').value);
   const d={nombre:nom,ticker:$('aTic').value.trim().toUpperCase(),isin:$('aIsin').value.trim().toUpperCase(),yahoo:$('aYah').value.trim().toUpperCase(),grupo:$('aGru').value,objetivo:ob,objMin:mn,objMax:mx,
-    valor:num($('aVal').value),invertido:num($('aInv').value),part:$('aPar').value===''?'':num($('aPar').value),plan:num($('aPlan').value)};
+    valor:num($('aVal').value),invertido:num($('aInv').value),part:$('aPar').value===''?'':num($('aPar').value),plan:num($('aPlan').value),compo:$('aCom').value};
   if(aAct)Object.assign(aAct,d);else S.activos.push(Object.assign({id:nid('a')},d));
   save();$('actModal').classList.remove('on');renderAll();toast('Guardado')};
 $('aDel').onclick=()=>{if(!confirm('¿Borrar '+aAct.nombre+'? Su historial de aportaciones se conserva.'))return;S.activos=S.activos.filter(a=>a!==aAct);save();$('actModal').classList.remove('on');renderAll()};
@@ -651,15 +702,17 @@ $('pSave').onclick=()=>{const imp=num($('pImp').value),a=S.activos.find(x=>x.id=
 
 /* ---------- Simulador ---------- */
 // Mes a mes: cada activo crece a su rentabilidad; el dinero nuevo del núcleo se reparte por pesos objetivo y el del satélite según sus planes.
-function simular(rent){
-  const sm=S.sim,ns=grupo('nucleo'),so=suma(ns,a=>a.objetivo)||ns.length,meses=sm.anos*12,inf=num(sm.inf)/100;
+function simular(rent,op={}){
+  const sm=S.sim,ns=grupo('nucleo'),so=suma(ns,a=>a.objetivo)||ns.length,meses=(op.anos||sm.anos)*12,inf=num(sm.inf)/100;
+  const rD=Math.max(1,Math.round(num(sm.redD))||1),rN=op.sinRed?0:Math.max(0,Math.round(num(sm.redN)));
   let v=S.activos.map(a=>num(a.valor)),cta=sm.ctas?S.cuentas.map(c=>num(c.saldo)):[],ap=suma(S.activos,a=>a.valor)+(sm.ctas?suma(S.cuentas,c=>c.saldo):0);
   const r=S.activos.map(()=>Math.pow(1+Math.max(-99,num(rent))/100,1/12)-1);
   const rc=S.cuentas.map(c=>Math.pow(1+num(c.tae)/100,1/12)-1);
   const serie=[{y:0,v:ap,ap}];let nuc=num(sm.nucleo);
   for(let m=1;m<=meses;m++){
     if(m>1&&(m-1)%12===0)nuc*=1+num(sm.sube)/100;
-    S.activos.forEach((a,i)=>{v[i]*=1+r[i];const ad=a.grupo==='nucleo'?nuc*(num(a.objetivo)||(so===ns.length?1:0))/so:num(a.plan);v[i]+=ad;ap+=ad});
+    const yy=Math.ceil(m/12),nm=rN&&yy>=rD&&yy<rD+rN?num(sm.redI):nuc;
+    S.activos.forEach((a,i)=>{v[i]*=1+r[i];const ad=a.grupo==='nucleo'?nm*(num(a.objetivo)||(so===ns.length?1:0))/so:num(a.plan);v[i]+=ad;ap+=ad});
     cta=cta.map((x,i)=>x*(1+rc[i]));
     if(m%12===0){let tot=v.reduce((s,x)=>s+x,0)+cta.reduce((s,x)=>s+x,0),k=sm.real?Math.pow(1+inf,m/12):1;serie.push({y:m/12,v:tot/k,ap:ap/k})}
   }
@@ -684,6 +737,7 @@ function renderSim(){
   document.querySelectorAll('#sAnosBtn button').forEach(b=>b.classList.toggle('on',+b.dataset.a===+sm.anos));
   document.querySelectorAll('#sEscBtn button').forEach(b=>b.classList.toggle('on',b.dataset.e===sm.esc));if(document.activeElement!==$('sInf'))$('sInf').value=sm.inf;if(document.activeElement!==$('sSube'))$('sSube').value=sm.sube;
   $('sReal').checked=!!sm.real;$('sCtas').checked=!!sm.ctas;
+  for(const [id,k] of [['sRedD','redD'],['sRedN','redN'],['sRedI','redI'],['sMeta','meta']])if(document.activeElement!==$(id))$(id).value=num(sm[k])?sm[k]:(k==='redD'?1:'');
   for(const k of ['mal','med','opt']){const el=$('s'+k.charAt(0).toUpperCase()+k.slice(1));if(document.activeElement!==el)el.value=sm[k]}
   if(!S.activos.length){$('sRes').innerHTML='<div class="mut small">Añade tus inversiones en Cartera para simular.</div>';$('sEsc').innerHTML='';$('sGraf').innerHTML='<div class="mut small">Añade tus inversiones en Cartera para simular.</div>';$('sTabla').innerHTML='';$('sAport').textContent='';return}
   const KS=['mal','med','opt'],NOM=['Malo','Medio','Optimista'],ix=KS.indexOf(sm.esc);
@@ -699,7 +753,7 @@ function renderSim(){
     <div class="kv"><span>Ganancia del mercado</span><b class="${g>=0?'up':'down'}">${g>=0?'+':'−'}${eur0(Math.abs(g))}</b></div>
     <div class="kv"><span>Multiplicas tu dinero por</span><b>×${(f.ap>0?f.v/f.ap:1).toFixed(2).replace('.',',')}</b></div>
     <div class="kv"><span>Si lo vendieras todo, Hacienda se llevaría aprox.</span><b>${eur0(imp)}</b></div>
-    <div class="kv"><span><b>Te quedaría neto</b></span><b>${eur0(f.v-imp)}</b></div>`;
+    <div class="kv"><span><b>Te quedaría neto</b></span><b>${eur0(f.v-imp)}</b></div>${extraSim(rs[ix])}`;
   $('sEsc').innerHTML=NOM.map((t,i)=>`<div class="${i===ix?'n':''}" data-e="${KS[i]}" style="color:${i===ix?COLS[i]:'inherit'}"><b>${eur0(fin[i].v)}</b><span>${t} · ${pct(rs[i])}</span></div>`).join('');
   $('sAport').innerHTML=`En ${sm.anos} años habrás aportado <b>${eur0(fin[1].ap)}</b>${sm.real?' (en euros de hoy)':''}. Ganancia: <b>${eur0(fin[0].v-fin[0].ap)}</b> en el malo, <b>${eur0(fin[1].v-fin[1].ap)}</b> en el medio y <b>${eur0(fin[2].v-fin[2].ap)}</b> en el optimista.`;
   $('sGraf').innerHTML=grafico(sc,N,ix);
@@ -714,6 +768,7 @@ $('sInf').oninput=()=>{S.sim.inf=num($('sInf').value);save();renderSim()};
 $('sSube').oninput=()=>{S.sim.sube=num($('sSube').value);save();renderSim()};
 $('sReal').onchange=()=>{S.sim.real=$('sReal').checked;save();renderSim()};
 $('sCtas').onchange=()=>{S.sim.ctas=$('sCtas').checked;save();renderSim()};
+for(const [id,k] of [['sRedD','redD'],['sRedN','redN'],['sRedI','redI'],['sMeta','meta']])$(id).oninput=()=>{S.sim[k]=num($(id).value);save();renderSim()};
 for(const k of ['mal','med','opt'])$('s'+k.charAt(0).toUpperCase()+k.slice(1)).oninput=e=>{S.sim[k]=num(e.target.value);save();renderSim()};
 
 /* ---------- Cotizaciones (Yahoo Finanzas, con unos 15 min de retraso) ----------
@@ -1185,6 +1240,7 @@ function contextoIA(){
     L.push('Últimos meses: '+Object.entries(porMes).slice(-12).map(([m,v])=>`${m}: ${f2(v)} €`).join('; ')+'.');
     L.push('Últimas aportaciones (fecha · inversión · importe): '+ap.slice(-8).map(p=>`${p.fecha} · ${p.nombre} · ${f2(p.imp)} €`).join('; ')+'.')}
   else L.push('\nTodavía no hay aportaciones registradas en la app.');
+  try{L.push(...extraContexto())}catch(e){}
   L.push(`\nSimulador: aportación mensual prevista ${f2(S.sim.nucleo)} €; escenarios anuales malo ${S.sim.mal} %, medio ${S.sim.med} %, optimista ${S.sim.opt} %; inflación ${S.sim.inf} %. (Son supuestos del usuario, no previsiones.)`);
   return L.join('\n');
 }
@@ -1266,6 +1322,275 @@ $('iaPing').onclick=async()=>{$('iaUrl').onchange();const res=$('iaRes');res.inn
       .map(([t,ok])=>(ok?'✅ ':'❌ ')+t).join('<br>')+(j.servicio!=='ia'?'<br>Esa dirección no es la del Worker ia (¿has puesto la del banco?).':'')}
   catch(e){res.innerHTML='❌ '+esc(errIA(e))}};
 
+
+/* =====================================================================
+   BIENES Y DEUDAS · patrimonio neto
+   ===================================================================== */
+const ICO_BD={inmueble:'🏠',vehiculo:'🚗',otro:'📦',deuda:'💳'};
+const PATRI=()=>{if(!Array.isArray(S.patri))S.patri=[];return S.patri};
+const bienesTot=()=>suma(PATRI().filter(x=>x.tipo!=='deuda'),x=>x.valor);
+const deudasTot=()=>suma(PATRI().filter(x=>x.tipo==='deuda'),x=>x.valor);
+function patrimonio(){const inv=suma(S.activos,a=>a.valor),costo=suma(S.activos,a=>a.invertido),liq=suma(S.cuentas,c=>c.saldo);
+  const gc=S.gastos&&S.gastos.cfg||{},bb=gc.conectado&&gc.saldo!=null?num(gc.saldo):0,bi=bienesTot(),de=deudasTot();
+  return{inv,costo,liq,bb,bi,de,neto:inv+liq+bb+bi-de}}
+// Meses que faltan para pagar una deuda (sistema francés)
+function mesesDeuda(x){const P=num(x.valor),C=num(x.cuota),i=num(x.tin)/1200;if(!P||!C)return null;if(!i)return Math.ceil(P/C);if(C<=P*i)return Infinity;return Math.ceil(-Math.log(1-P*i/C)/Math.log(1+i))}
+function txtMeses(n){if(n==null)return'';if(n===Infinity)return'la cuota no cubre los intereses';const a=Math.floor(n/12),m=n%12;return'quedan '+(a?a+' año'+(a>1?'s':''):'')+(a&&m?' y ':'')+(m?m+' mes'+(m>1?'es':''):'')}
+function renderBienes(){const L=PATRI(),bi=bienesTot(),de=deudasTot();
+  $('bdTot').textContent=L.length?eur(bi-de):'';
+  $('bienes').innerHTML=L.length?L.slice().sort((a,b)=>(a.tipo==='deuda')-(b.tipo==='deuda')).map(x=>{const d=x.tipo==='deuda';
+    return `<div class="as" data-bd="${x.id}"><div class="top"><span style="font-size:20px;width:22px;text-align:center">${ICO_BD[x.tipo]||'📦'}</span>
+      <div class="nm"><b>${esc(x.nombre)}</b><span>${d?[num(x.cuota)?eur0(x.cuota)+'/mes':'',num(x.tin)?pct(x.tin,2)+' TIN':'',txtMeses(mesesDeuda(x))].filter(Boolean).join(' · '):({inmueble:'Inmueble',vehiculo:'Vehículo',otro:'Otro bien'}[x.tipo]||'')}</span></div>
+      <div class="vl"><b class="num ${d?'down':''}">${d?'−':''}${eur(x.valor)}</b></div></div></div>`}).join('')
+    :'<div class="mut small mt">Añade tu vivienda, el coche o lo que debas (préstamos, hipoteca) para ver tu patrimonio neto real.</div>'}
+let bdAct=null;
+function abrirBD(id,tipo){bdAct=id?PATRI().find(x=>x.id===id):null;const x=bdAct||{tipo};
+  $('bdTit').textContent=id?x.nombre:tipo==='deuda'?'Nueva deuda':'Nuevo bien';$('bdDel').style.display=id?'block':'none';
+  $('bdTipo').value=x.tipo||'inmueble';$('bdNom').value=x.nombre||'';$('bdVal').value=x.valor??'';$('bdCuo').value=x.cuota??'';$('bdTin').value=x.tin??'';pintaBD();$('bdModal').classList.add('on')}
+function pintaBD(){const d=$('bdTipo').value==='deuda';$('bdDeu').style.display=d?'flex':'none';
+  $('bdValL').textContent=d?'Lo que queda por pagar (€)':'Valor aproximado hoy (€)';
+  const n=d?mesesDeuda({valor:$('bdVal').value,cuota:$('bdCuo').value,tin:$('bdTin').value}):null;
+  $('bdNota').textContent=d?(n!=null?'Con esa cuota, '+txtMeses(n)+'.':'Pon la cuota y el interés para saber cuánto te queda.'):'Pon un valor realista de venta, no lo que pagaste. Actualízalo de vez en cuando.'}
+for(const id of ['bdTipo','bdVal','bdCuo','bdTin'])$(id).oninput=pintaBD;
+$('addBien').onclick=()=>abrirBD(null,'inmueble');$('addDeuda').onclick=()=>abrirBD(null,'deuda');
+$('bdClose').onclick=()=>$('bdModal').classList.remove('on');
+$('bienes').onclick=e=>{const r=e.target.closest('[data-bd]');if(r)abrirBD(r.dataset.bd)};
+$('bdSave').onclick=()=>{const nom=$('bdNom').value.trim();if(!nom)return toast('Ponle nombre',1);
+  const d={tipo:$('bdTipo').value,nombre:nom,valor:num($('bdVal').value),cuota:num($('bdCuo').value),tin:num($('bdTin').value)};
+  if(bdAct)Object.assign(bdAct,d);else PATRI().push(Object.assign({id:nid('b')},d));save();$('bdModal').classList.remove('on');renderAll();toast('Guardado')};
+$('bdDel').onclick=()=>{if(!confirm('¿Borrar '+bdAct.nombre+'?'))return;S.patri=PATRI().filter(x=>x!==bdAct);save();$('bdModal').classList.remove('on');renderAll()};
+
+/* =====================================================================
+   RENTABILIDAD REAL · TIR (XIRR) con tus aportaciones y TWR con fotos diarias
+   ===================================================================== */
+// Cada vez que se guarda, se apunta el valor del día (una foto por día)
+function fotoDiaria(){if(!S.activos||!S.activos.length)return;const P=patrimonio();if(!P.inv&&!P.costo)return;if(!Array.isArray(S.hist))S.hist=[];
+  const f=hoyISO(),reg={f,v:+P.inv.toFixed(2),c:+P.costo.toFixed(2),p:+P.neto.toFixed(2)},u=S.hist[S.hist.length-1];
+  if(u&&u.f===f)Object.assign(u,reg);else if(!u||u.f<f)S.hist.push(reg);if(S.hist.length>4000)S.hist.splice(0,S.hist.length-4000)}
+function flujos(){const ids=new Set(S.activos.map(a=>a.id)),ap=S.aportes.filter(p=>ids.has(p.act)&&num(p.imp)>0&&p.fecha);
+  const reg=suma(ap,p=>p.imp),inv=suma(S.activos,a=>a.invertido),sin=Math.max(0,inv-reg);
+  const F=ap.map(p=>({f:p.fecha,x:-num(p.imp)}));
+  if(sin>1){if(!S.rentIni)return{falta:true,sin,reg};F.push({f:S.rentIni,x:-sin})}
+  if(!F.length)return{vacio:true};
+  F.push({f:hoyISO(),x:suma(S.activos,a=>a.valor)});return{F,sin,reg}}
+function xirr(F){const ts=F.map(x=>new Date(x.f+'T12:00:00').getTime()),t0=Math.min(...ts),T=ts.map(t=>(t-t0)/864e5/365.25);
+  const f=r=>F.reduce((s,x,i)=>s+x.x/Math.pow(1+r,T[i]),0);let lo=-0.99,hi=20,flo=f(lo),fhi=f(hi);if(!isFinite(flo)||flo*fhi>0)return null;
+  for(let k=0;k<300;k++){const m=(lo+hi)/2,fm=f(m);if(Math.abs(fm)<1e-6)return m;if(flo*fm<0){hi=m}else{lo=m;flo=fm}}return(lo+hi)/2}
+function rentReal(){const fl=flujos();if(fl.falta||fl.vacio)return fl;const r=xirr(fl.F);
+  const desde=fl.F.reduce((m,x)=>x.f<m?x.f:m,fl.F[0].f),dias=Math.max(1,(Date.now()-new Date(desde+'T12:00:00'))/864e5);
+  return Object.assign(fl,{r,desde,dias,periodo:r==null?null:Math.pow(1+r,dias/365.25)-1})}
+function twr(){const h=(S.hist||[]).filter(x=>x.v>0);if(h.length<2)return null;let g=1;
+  for(let i=1;i<h.length;i++){const a=h[i-1],b=h[i],cf=b.c-a.c;if(a.v>0)g*=(b.v-cf)/a.v}
+  const dias=(new Date(h[h.length-1].f)-new Date(h[0].f))/864e5;return{tot:g-1,anual:dias>=365?Math.pow(g,365.25/dias)-1:null,dias,desde:h[0].f}}
+const sgn=n=>(n>=0?'+':'−')+pct(Math.abs(n*100),2);
+function sparkline(){const h=(S.hist||[]).filter(x=>x.p!=null);if(h.length<2)return'';const W=340,H=70,vs=h.map(x=>x.p),mn=Math.min(...vs),mx=Math.max(...vs),rg=mx-mn||1;
+  const pts=h.map((x,i)=>(4+i*(W-8)/(h.length-1)).toFixed(1)+','+(H-6-(x.p-mn)/rg*(H-14)).toFixed(1)).join(' ');
+  return `<div class="spark"><svg viewBox="0 0 ${W} ${H}" width="100%" height="70"><polyline fill="none" stroke="var(--ac)" stroke-width="2" points="${pts}"/></svg>
+    <div class="between small mut"><span>${fCorta(h[0].f)}</span><span>Patrimonio neto</span><span>${fCorta(h[h.length-1].f)}</span></div></div>`}
+function renderRent(){$('rentCard').style.display=S.activos.length?'block':'none';if(!S.activos.length)return;
+  const P=patrimonio(),g=P.inv-P.costo,R=rentReal(),T=twr();let h='';
+  h+=`<div class="kv"><span>Ganancia sobre lo invertido</span><b class="${g>=0?'up':'down'}">${g>=0?'+':'−'}${eur0(Math.abs(g))}${P.costo?' ('+sgn(g/P.costo)+')':''}</b></div>`;
+  if(R.falta)h+=`<div class="aviso">Tienes ${eur0(R.sin)} invertidos que no están en el historial de aportaciones. Para calcular la rentabilidad anual, dime cuándo empezaste a invertir:
+      <input id="rentIni" type="date" style="margin-top:8px" max="${hoyISO()}"></div>`;
+  else if(R.vacio)h+='<div class="nota">Registra tus aportaciones (pestaña Aportar) para calcular la rentabilidad anual.</div>';
+  else{h+=`<div class="kv"><span>Rentabilidad anual (TIR)</span><b class="${(R.r||0)>=0?'up':'down'}">${R.r==null?'—':sgn(R.r)}</b></div>
+      <div class="kv"><span>En todo el periodo (desde ${fCorta(R.desde)})</span><b>${R.periodo==null?'—':sgn(R.periodo)}</b></div>`;
+    if(R.dias<365)h+='<div class="nota">Con menos de un año de historia, la cifra anual exagera en los dos sentidos: fíjate más en la del periodo.</div>';
+    if(R.sin>1)h+=`<div class="nota">Incluye ${eur0(R.sin)} sin fecha que cuento como invertidos el ${fCorta(S.rentIni)}. <button class="link" id="rentCambia">Cambiar fecha</button></div>`}
+  h+=T&&T.dias>=7?`<div class="kv"><span>Rentabilidad de la cartera (TWR)</span><b>${sgn(T.anual??T.tot)}${T.anual==null?'':' al año'}</b></div><div class="nota">Desde el ${fCorta(T.desde)} (${Math.round(T.dias)} días), sin contar el efecto de cuándo aportas.</div>`
+    :'<div class="nota">La rentabilidad de la cartera (TWR) se irá calculando sola: la app apunta cada día el valor de tu cartera.</div>';
+  h+=sparkline();
+  h+='<div class="nota">La TIR mide lo que ganas tú, teniendo en cuenta cuándo metiste cada euro. La TWR mide cómo lo han hecho tus fondos, como lo publican los bancos.</div>';
+  $('rent').innerHTML=h;
+  if($('rentIni'))$('rentIni').onchange=e=>{if(!e.target.value)return;S.rentIni=e.target.value;save();renderAll()};
+  if($('rentCambia'))$('rentCambia').onclick=()=>{S.rentIni='';renderRent()}}
+
+/* =====================================================================
+   EXPOSICIÓN · composición aproximada de cada índice
+   Fuentes: fichas de MSCI (World, oct. 2026 países / jun. 2026 sectores;
+   Emerging Markets, sep. 2026; World ex USA, ene. 2026) y S&P 500 (dic. 2026).
+   ===================================================================== */
+const SEC=['Tecnología','Financiero','Salud','Consumo cíclico','Comunicación','Industria','Consumo básico','Energía','Materiales','Servicios públicos','Inmobiliario'];
+const sec=(...v)=>Object.fromEntries(SEC.map((n,i)=>[n,v[i]]));
+const COMPO={
+  sp500:{n:'S&P 500 (EE. UU.)',reg:{'EE. UU.':100},sec:sec(34.9,12.7,10.8,9.9,9.4,8.6,5.4,2.5,1.8,2.1,2.0)},
+  world:{n:'MSCI World (desarrollados)',reg:{'EE. UU.':72.8,'Europa':15.4,'Japón':5.7,'Otros desarrollados':6.1},sec:sec(30.27,15.88,9.08,8.91,8.07,11.64,5.01,3.59,3.3,2.6,1.67)},
+  em:{n:'MSCI Emergentes',reg:{'Taiwán':29.8,'Corea del Sur':23.6,'China':20.6,'India':9.6,'Otros emergentes':16.4},sec:sec(48.98,19.22,1.68,7.56,6.22,4.44,1.61,3.43,4.99,1.33,0.53)},
+  acwi:{n:'Todo el mundo (FTSE All-World / ACWI)'},
+  exus:{n:'Desarrollados sin EE. UU.',reg:{'Europa':58,'Japón':19.8,'Otros desarrollados':22.2},sec:sec(8.92,26.63,10.02,8.31,3.72,18.47,6.72,4.85,7.07,3.63,1.65)},
+  europa:{n:'Europa (STOXX 600 / MSCI Europe)',reg:{'Europa':100},sec:sec(8.92,26.63,10.02,8.31,3.72,18.47,6.72,4.85,7.07,3.63,1.65)},
+  oro:{n:'Oro',reg:{'Oro':100},sec:{'Oro':100}},
+  bonos:{n:'Bonos (renta fija)',reg:{'Renta fija':100},sec:{'Renta fija':100}},
+  monetario:{n:'Monetario (liquidez)',reg:{'Liquidez':100},sec:{'Liquidez':100}},
+};
+(function(){const mez=(a,b,pa)=>{const o={};for(const[k,v]of Object.entries(a))o[k]=(o[k]||0)+v*pa;for(const[k,v]of Object.entries(b))o[k]=(o[k]||0)+v*(1-pa);return o};
+  COMPO.acwi.reg=mez(COMPO.world.reg,COMPO.em.reg,.874);COMPO.acwi.sec=mez(COMPO.world.sec,COMPO.em.sec,.874);
+  for(const c of Object.values(COMPO))for(const k of ['reg','sec']){const t=Object.values(c[k]).reduce((s,x)=>s+x,0);for(const n in c[k])c[k][n]*=100/t}})();
+function detectaCompo(a){const t=((a.nombre||'')+' '+(a.ticker||'')+' '+(a.isin||'')).toLowerCase();
+  if(/\b(oro|gold|sgln|ppfb|4gld|egln|igln|xad5)\b/.test(t)||/physical gold|xetra-gold/.test(t))return'oro';
+  if(/all[- ]?world|acwi|\b(vwce|vwrl|vwra|ssac|iusq|isac)\b/.test(t))return'acwi';
+  if(/emerg|\b(em|eimi|hemc|h4z3|is3n|iema|vfem|xmme)\b/.test(t))return'em';
+  if(/s&p ?500|sp ?500|\b(vuaa|vuag|vusa|cspx|sxr8|spxs|i500)\b/.test(t))return'sp500';
+  if(/msci world|\b(uetw|iwda|eunl|swrd|xdwd|h4zj)\b/.test(t))return'world';
+  if(/stoxx|europe|europa|\b(meud|vgk|veur|imeu)\b/.test(t))return'europa';
+  if(/bond|bonos|aggregate|treasury|govt|renta fija/.test(t))return'bonos';
+  if(/money market|monetari|overnight|\b(xeon|csh2)\b/.test(t))return'monetario';
+  return''}
+const compoDe=a=>{const k=a.compo||detectaCompo(a);return COMPO[k]?k:''};
+function exposicion(){const tot=suma(S.activos,a=>a.valor),R={},X={};let sin=0;const sinN=[];
+  for(const a of S.activos){const v=num(a.valor),k=compoDe(a);if(!v)continue;if(!k){sin+=v;sinN.push(a.ticker||a.nombre);continue}
+    for(const[n,p]of Object.entries(COMPO[k].reg))R[n]=(R[n]||0)+v*p/100;for(const[n,p]of Object.entries(COMPO[k].sec))X[n]=(X[n]||0)+v*p/100}
+  if(sin){R['Sin datos']=sin;X['Sin datos']=sin}return{tot,R,X,sinN}}
+function barras(o,tot,max=8){const e=Object.entries(o).sort((a,b)=>b[1]-a[1]);let L=e.slice(0,max);const resto=e.slice(max).reduce((s,x)=>s+x[1],0);if(resto)L.push(['Otros',resto]);
+  const top=Math.max(...L.map(x=>x[1]),1);return L.map(([n,v])=>`<div class="xb"><span>${esc(n)}</span><i style="width:${(v/top*100).toFixed(1)}%"></i><em>${pct(v*100/tot)}</em></div>`).join('')}
+function renderExpo(){const E=exposicion();$('expCard').style.display=E.tot>0?'block':'none';if(!(E.tot>0))return;
+  $('expo').innerHTML=`<div class="xcols"><div><h3 style="margin-bottom:6px">Países y regiones</h3>${barras(E.R,E.tot)}</div><div><h3 style="margin:10px 0 6px">Sectores</h3>${barras(E.X,E.tot)}</div></div>
+    ${E.sinN.length?`<div class="aviso">No sé qué hay dentro de ${esc(E.sinN.join(', '))}. Tócalo en la lista y elige su composición.</div>`:''}
+    <div class="nota">Sobre lo invertido (sin cuentas). Composición aproximada de cada índice según las fichas de MSCI y S&P de 2026; cambia un poco cada mes.</div>`}
+
+/* =====================================================================
+   FISCALIDAD · simular una venta
+   ===================================================================== */
+function renderFisc(){if(!S.fisc)S.fisc={};const sel=$('fAct');
+  if(document.activeElement!==sel){sel.innerHTML=S.activos.map(a=>`<option value="${a.id}">${esc(a.ticker||a.nombre)} · ${eur0(a.valor)}</option>`).join('');if(S.fisc.act&&S.activos.some(a=>a.id===S.fisc.act))sel.value=S.fisc.act}
+  if(document.activeElement!==$('fImp'))$('fImp').value=S.fisc.imp||'';if(document.activeElement!==$('fReal'))$('fReal').value=S.fisc.real||'';
+  calcFisc()}
+function calcFisc(){const a=S.activos.find(x=>x.id===$('fAct').value),imp=num($('fImp').value),real=num($('fReal').value);
+  if(!a||!imp){$('fRes').innerHTML='<div class="nota">Elige un ETF y cuánto venderías para ver el impuesto de esa venta concreta.</div>';return}
+  const v=num(a.valor),c=num(a.invertido),vend=Math.min(imp,v),gan=v?vend*(v-c)/v:0;
+  const b0=Math.max(0,real),b1=Math.max(0,real+gan),extra=Math.max(0,impuesto(b1)-impuesto(b0));
+  $('fRes').innerHTML=`${imp>v?`<div class="aviso">Solo tienes ${eur0(v)} en ${esc(a.ticker||a.nombre)}; calculo con esa cifra.</div>`:''}
+    <div class="kv"><span>${gan>=0?'Ganancia':'Pérdida'} de esa venta</span><b class="${gan>=0?'up':'down'}">${gan>=0?'+':'−'}${eur0(Math.abs(gan))}</b></div>
+    <div class="kv"><span>Impuesto que añadiría</span><b>${eur0(extra)}</b></div>
+    <div class="kv"><span><b>Te llegaría limpio</b></span><b>${eur0(vend-extra)}</b></div>
+    <div class="nota">${gan<0?'La pérdida resta de tus ganancias del año; lo que sobre se puede usar hasta 4 años. Ojo: si compras el mismo ETF dos meses antes o después de vender con pérdidas, no puedes aplicarla hasta que vendas esas participaciones (y tú aportas cada mes). ':''}Cálculo con el coste medio de ${esc(a.ticker||a.nombre)}; Hacienda usa FIFO (vende primero lo más antiguo), así que la cifra real puede variar.</div>`}
+for(const id of ['fAct','fImp','fReal'])$(id).oninput=()=>{S.fisc={act:$('fAct').value,imp:num($('fImp').value)||'',real:$('fReal').value===''?'':num($('fReal').value)};save();calcFisc()};
+
+/* =====================================================================
+   SIMULADOR · efecto de reducir aportaciones y objetivo
+   ===================================================================== */
+function extraSim(rent){const sm=S.sim;let h='';
+  const fin=s=>s[s.length-1];
+  if(num(sm.redN)>0){const con=fin(simular(rent)),sin=fin(simular(rent,{sinRed:true})),dif=sin.v-con.v,dap=sin.ap-con.ap,d0=Math.max(1,Math.round(num(sm.redD))||1),y0=new Date().getFullYear()+d0-1;
+    h+=`<div class="kv"><span>Por aportar ${eur0(num(sm.redI))}/mes de ${y0} a ${y0+Math.round(num(sm.redN))-1}</span><b class="down">−${eur0(Math.max(0,dif))}</b></div>
+      <div class="nota" style="margin-top:2px">Aportarías ${eur0(dap)} menos y el mercado te daría ${eur0(Math.max(0,dif-dap))} menos por ese dinero que no entra.</div>`}
+  if(num(sm.meta)>0){const s=simular(rent,{anos:40}),p=s.find(x=>x.v>=num(sm.meta));
+    h+=`<div class="kv"><span>Objetivo de ${eur0(num(sm.meta))}</span><b>${p?(p.y?'en '+(new Date().getFullYear()+p.y)+' ('+p.y+' año'+(p.y>1?'s':'')+')':'ya lo tienes'):'no en 40 años'}</b></div>`}
+  return h}
+
+/* =====================================================================
+   INFORME EN PDF
+   ===================================================================== */
+function cargarJS(src,listo){return new Promise((ok,ko)=>{if(listo())return ok();const s=document.createElement('script');s.src=src;s.onload=()=>listo()?ok():ko(new Error('no cargó'));s.onerror=ko;document.head.appendChild(s)})}
+const eP=(n,d=2)=>(+n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR',minimumFractionDigits:d,maximumFractionDigits:d});
+const pP=(n,d=1)=>(+n||0).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d})+' %';
+async function informePDF(){
+  try{await cargarJS('https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js',()=>window.jspdf&&window.jspdf.jsPDF)}catch(e){return toast('No se pudo preparar el PDF: hace falta conexión la primera vez',1)}
+  const {jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'}),M=16,W=210-2*M;let y=0,pag=1;
+  const tx=s=>String(s??'').replace(/−/g,'-').replace(/[  ]/g,' ').replace(/[^\x00-\xff€•…–—‘’“”]/g,'');
+  const pie=()=>{d.setFont('helvetica','normal');d.setFontSize(8);d.setTextColor(140);d.text(tx('Mi inversión · herramienta personal, no es asesoramiento financiero'),M,290);d.text('Página '+pag,210-M,290,{align:'right'})};
+  const salto=h=>{if(y+h>280){pie();d.addPage();pag++;y=18}};
+  const h2=t=>{salto(16);y+=5;d.setFont('helvetica','bold');d.setFontSize(12);d.setTextColor(20);d.text(tx(t),M,y);d.setDrawColor(255,122,26);d.setLineWidth(.7);d.line(M,y+1.8,M+W,y+1.8);y+=8};
+  const fila=(a,b,neg)=>{salto(6);d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(50);d.text(tx(a),M,y);d.setTextColor(neg===true?192:20,neg===true?57:20,neg===true?43:20);d.text(tx(b),M+W,y,{align:'right'});y+=5.6};
+  const parr=(t,tam=10,col=50)=>{d.setFont('helvetica','normal');d.setFontSize(tam);d.setTextColor(col);for(const l of d.splitTextToSize(tx(t),W)){salto(5);d.text(l,M,y);y+=tam*0.45}y+=1};
+  const tabla=(cab,filas,an,der)=>{const X=[M];for(const w of an.slice(0,-1))X.push(X[X.length-1]+w);
+    const linea=(cs,neg)=>{cs.forEach((c,i)=>{const r=der.includes(i);d.text(tx(c),r?X[i]+an[i]:X[i],y,r?{align:'right'}:{})})};
+    salto(10);d.setFont('helvetica','bold');d.setFontSize(9);d.setTextColor(110);linea(cab);y+=2;d.setDrawColor(220);d.setLineWidth(.2);d.line(M,y,M+W,y);y+=4.5;
+    d.setFont('helvetica','normal');d.setFontSize(9.5);d.setTextColor(30);for(const f of filas){salto(6);linea(f);y+=5.2}y+=1};
+  // Cabecera
+  d.setFillColor(20,20,20);d.rect(0,0,210,30,'F');d.setFillColor(255,122,26);d.rect(0,30,210,1.6,'F');
+  d.setFont('times','bold');d.setFontSize(22);d.setTextColor(255);d.text(tx('Mi inversión'),M,16);
+  d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(255,138,61);d.text(tx('Informe a '+new Date().toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})),M,23);
+  y=42;
+  const P=patrimonio(),g=P.inv-P.costo;
+  h2('Resumen');
+  fila('Patrimonio neto',eP(P.neto));fila('Inversiones',eP(P.inv));fila('Dinero invertido',eP(P.costo));fila('Ganancia',(g>=0?'+':'-')+eP(Math.abs(g))+(P.costo?' ('+pP(g*100/P.costo)+')':''),g<0);
+  fila('Cuentas y liquidez',eP(P.liq));if(P.bb)fila('Cuenta del día a día (BBVA)',eP(P.bb));if(P.bi)fila('Bienes',eP(P.bi));if(P.de)fila('Deudas','-'+eP(P.de),true);
+  const R=rentReal(),T=twr();
+  h2('Rentabilidad');
+  if(R.F&&R.r!=null){fila('Rentabilidad anual (TIR)',(R.r>=0?'+':'-')+pP(Math.abs(R.r*100),2));fila('En todo el periodo (desde '+fCorta(R.desde)+')',(R.periodo>=0?'+':'-')+pP(Math.abs(R.periodo*100),2))}
+  else parr('Falta historial de aportaciones (o la fecha de inicio) para calcular la TIR.',9,110);
+  if(T&&T.dias>=7)fila('Rentabilidad de la cartera (TWR, desde '+fCorta(T.desde)+')',(T.tot>=0?'+':'-')+pP(Math.abs((T.anual??T.tot)*100),2)+(T.anual==null?'':' al año'));
+  h2('Cartera');
+  const tg={};for(const a of S.activos)tg[a.grupo]=(tg[a.grupo]||0)+num(a.valor);
+  tabla(['Inversión','Valor','Invertido','Ganancia','Peso','Objetivo'],S.activos.map(a=>{const v=num(a.valor),c=num(a.invertido),w=tg[a.grupo]?v*100/tg[a.grupo]:0;
+    return[(a.ticker||a.nombre).slice(0,30),eP(v,0),eP(c,0),(v-c>=0?'+':'-')+eP(Math.abs(v-c),0),pP(w),rango(a)?a.objMin+'-'+a.objMax+' %':num(a.objetivo)?pP(a.objetivo):'-']}),[58,26,26,26,22,20],[1,2,3,4,5]);
+  const E=exposicion();
+  if(E.tot>0){h2('Exposición');const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,7).map(([n,v])=>n+' '+pP(v*100/E.tot)).join('  ·  ');
+    parr('Países y regiones: '+top(E.R));parr('Sectores: '+top(E.X));parr('Composición aproximada de cada índice (fichas MSCI y S&P, 2026).',8,130)}
+  h2('Aportaciones');
+  const ap=S.aportes.filter(p=>p.fecha),mes=hoyISO().slice(0,7),ano=hoyISO().slice(0,4);
+  fila('Este mes',eP(suma(ap.filter(p=>p.fecha.slice(0,7)===mes),p=>p.imp)));fila('Este año',eP(suma(ap.filter(p=>p.fecha.slice(0,4)===ano),p=>p.imp)));fila('Total registrado',eP(suma(ap,p=>p.imp)));
+  const pm={};for(const p of ap.filter(p=>p.fecha.slice(0,4)===ano))pm[p.fecha.slice(0,7)]=(pm[p.fecha.slice(0,7)]||0)+num(p.imp);
+  if(Object.keys(pm).length)tabla(['Mes de '+ano,'Aportado'],Object.keys(pm).sort().map(k=>[MESES[+k.slice(5)-1],eP(pm[k])]),[60,40],[1]);
+  if(PATRI().length){h2('Bienes y deudas');for(const x of PATRI())fila(x.nombre+(x.tipo==='deuda'&&num(x.cuota)?' ('+eP(x.cuota,0)+'/mes, '+txtMeses(mesesDeuda(x))+')':''),(x.tipo==='deuda'?'-':'')+eP(x.valor),x.tipo==='deuda')}
+  h2('Impuestos si vendieras todo hoy');
+  const gan=suma(S.activos,a=>Math.max(0,num(a.valor)-num(a.invertido))),per=suma(S.activos,a=>Math.min(0,num(a.valor)-num(a.invertido))),neta=gan+per,imp=impuesto(neta);
+  fila('Ganancia neta',eP(neta));fila('Impuesto estimado (19-30 %)',eP(imp));fila('Te quedaría limpio',eP(P.inv-imp));
+  parr('Escala estatal del ahorro, sin otras ganancias o pérdidas del año y con el coste medio (Hacienda aplica FIFO).',8,130);
+  const ia=(S.ia&&S.ia.hist||[]).find(h=>h.tipo==='inf'&&Date.now()-h.t<31*864e5);
+  if(ia){h2('Comentario del asistente ('+fCorta(new Date(ia.t).toISOString().slice(0,10))+')');for(const l of ia.texto.replace(/\*\*/g,'').replace(/^#+\s*/gm,'').split('\n').filter(x=>x.trim()))parr(l.replace(/^\s*[-*•]\s+/,'• '),9.5,40);parr('Texto generado por IA: puede contener errores.',8,130)}
+  pie();
+  await compartir(d.output('blob'),'informe-inversion-'+hoyISO()+'.pdf','application/pdf')}
+$('pdfBtn').onclick=async()=>{const b=$('pdfBtn');if(b.disabled)return;b.disabled=true;b.textContent='Preparando el PDF…';try{await informePDF()}catch(e){toast('No se pudo crear el PDF',1)}finally{b.disabled=false;b.textContent='📄 Informe en PDF'}};
+
+/* =====================================================================
+   SINCRONIZACIÓN cifrada (AES-GCM con tu frase) en el Worker «ia»
+   ===================================================================== */
+const SYK='inversion_sync';
+const SY=()=>{try{return JSON.parse(localStorage.getItem(SYK)||'null')||{}}catch(e){return{}}};
+const setSY=o=>{try{localStorage.setItem(SYK,JSON.stringify(Object.assign(SY(),o)))}catch(e){}};
+let syT=null,syListo=false,syAplicando=false,syOcupado=false;
+function b64e(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function b64d(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+async function claveSync(frase,sal){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(frase),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:sal,iterations:250000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function cifrar(obj,frase){const sal=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await claveSync(frase,sal);
+  const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(obj)));return JSON.stringify({v:1,s:b64e(sal),i:b64e(iv),d:b64e(c)})}
+async function descifrar(txt,frase){const o=JSON.parse(txt),k=await claveSync(frase,b64d(o.s));
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(o.i)},k,b64d(o.d))))}
+const dispNombre=()=>/iPhone/.test(navigator.userAgent)?'iPhone':/iPad/.test(navigator.userAgent)?'iPad':/Macintosh/.test(navigator.userAgent)?(navigator.maxTouchPoints>1?'iPad':'Mac'):/Android/.test(navigator.userAgent)?'Android':'ordenador';
+const syActivo=()=>{const y=SY();return!!(y.on&&y.frase&&IA().url&&IA().token)};
+function syncProgramar(){if(!syActivo()||!syListo||syAplicando)return;clearTimeout(syT);syT=setTimeout(()=>syncSubir(false),5000)}
+async function syncSubir(manual){const y=SY();if(!y.frase||y.frase.length<10)return manual&&toast('Pon una frase de al menos 10 caracteres',1);
+  if(syOcupado)return;syOcupado=true;
+  try{if(manual)S.mod=Date.now();const t=S.mod||Date.now();localStorage.setItem(KEY,JSON.stringify(S));
+    await iaSrv('/datos',{cifrado:await cifrar(S,y.frase),t,disp:dispNombre(),forzar:!!manual});
+    setSY({ult:t,ultF:Date.now(),err:''});syListo=true;if(manual)toast('Datos subidos y cifrados')}
+  catch(e){if(e.status===409&&!manual){syOcupado=false;await syncBajar(false,0);return}setSY({err:errIA(e)});if(manual)toast(errIA(e),1)}
+  finally{syOcupado=false;renderSync()}}
+// base: momento del último cambio local; solo se cargan datos de la nube más nuevos
+async function syncBajar(manual,base){const y=SY();if(!y.frase)return manual&&toast('Pon primero la frase',1);
+  let r;try{r=await iaSrv('/datos')}catch(e){setSY({err:errIA(e)});if(manual)toast(errIA(e),1);renderSync();return}
+  if(!r||!r.cifrado){syListo=true;setSY({err:''});if(manual)toast('Todavía no hay datos en la nube. Súbelos desde el dispositivo que los tiene',1);renderSync();return}
+  if(!manual&&!(r.t>base&&r.t>(y.ult||0))){syListo=true;setSY({err:''});renderSync();return}
+  let d;try{d=await descifrar(r.cifrado,y.frase)}catch(e){setSY({err:'La frase no coincide con la de los datos de la nube'});toast('La frase no coincide con la de los datos de la nube',1);renderSync();return}
+  if(manual&&!confirm('¿Sustituir los datos de este dispositivo por los de la nube (subidos desde '+(r.disp||'otro dispositivo')+' el '+new Date(r.t).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+')?'))return;
+  syAplicando=true;clearTimeout(syT);
+  S=Object.assign(VACIO(),d,{sim:Object.assign(VACIO().sim,d.sim||{})});normGastos();S.mod=r.t;localStorage.setItem(KEY,JSON.stringify(S));
+  syAplicando=false;syListo=true;setSY({ult:r.t,ultF:Date.now(),err:''});renderAll();toast('Datos al día desde '+(r.disp||'otro dispositivo'))}
+async function arrancarSync(base){if(!syActivo())return;await Promise.race([syncBajar(false,base),new Promise(r=>setTimeout(r,9000))])}
+let syVuelta=0;
+async function syncAlVolver(){if(!syActivo()||Date.now()-syVuelta<20000)return;syVuelta=Date.now();if(Date.now()-(S.mod||0)<10000)return;await Promise.race([syncBajar(false,S.mod||0),new Promise(r=>setTimeout(r,9000))])}
+function renderSync(){const y=SY(),c=IA();
+  if(document.activeElement!==$('syFrase'))$('syFrase').value=y.frase||'';$('syAuto').checked=!!y.on;
+  const f=y.ultF?new Date(y.ultF).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  $('sySt').innerHTML=!c.url||!c.token?'⚠️ Primero configura la conexión en ✨ Asistente → Conexión (usa el mismo servidor).'
+    :y.err?'❌ '+esc(y.err):y.on&&f?'✅ Sincronizada · última vez '+esc(f):f?'Última sincronización '+esc(f):'Sin activar.'}
+$('syFrase').onchange=()=>{const v=$('syFrase').value;if(v&&v.length<10){toast('Usa al menos 10 caracteres',1);return}setSY({frase:v,err:''});renderSync()};
+$('syAuto').onchange=()=>{const on=$('syAuto').checked;if(on&&(!SY().frase||SY().frase.length<10)){$('syAuto').checked=false;return toast('Pon antes la frase de cifrado',1)}setSY({on});if(on)syncBajar(false,S.mod||0).then(()=>{if(syListo)syncProgramar()});renderSync()};
+$('sySubir').onclick=()=>{$('syFrase').onchange();if(!confirm('Se subirán los datos de este dispositivo y sustituirán a los de la nube. ¿Seguir?'))return;syncSubir(true)};
+$('syBajar').onclick=()=>{$('syFrase').onchange();syncBajar(true,0)};
+
+/* Más contexto para el asistente */
+function extraContexto(){const L=[],P=patrimonio(),R=rentReal(),T=twr(),E=exposicion();
+  if(PATRI().length){L.push(`\nBienes y deudas (patrimonio neto ${f2(P.neto)} €):`);for(const x of PATRI())L.push(`- ${x.nombre} (${x.tipo}): ${x.tipo==='deuda'?'debe '+f2(x.valor)+' €'+(num(x.cuota)?', cuota '+f2(x.cuota)+' €/mes':'')+(num(x.tin)?', '+x.tin+' % TIN':''):'vale '+f2(x.valor)+' €'}`)}
+  if(R.F&&R.r!=null)L.push(`\nRentabilidad anual real (TIR, con fechas de aportación): ${(R.r*100).toFixed(2)} %; en todo el periodo desde ${R.desde}: ${(R.periodo*100).toFixed(2)} %.`);
+  if(T&&T.dias>=7)L.push(`Rentabilidad de la cartera (TWR) desde ${T.desde}: ${((T.anual??T.tot)*100).toFixed(2)} %${T.anual==null?'':' anual'}.`);
+  if(E.tot>0){const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`${n} ${(v*100/E.tot).toFixed(1)} %`).join(', ');
+    L.push(`\nExposición aproximada de lo invertido por países: ${top(E.R)}.`);L.push(`Por sectores: ${top(E.X)}.`)}
+  return L}
+
 /* ---------- Navegación ---------- */
 function show(v){if(v==='vGas'&&G().cfg.conectado&&Date.now()-(G().cfg.ult||0)>30*6e4)setTimeout(()=>sincronizar(false),50);document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));renderAll();scrollTo(0,0)}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
@@ -1306,11 +1631,11 @@ const OJO_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
   OJO_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M2 2l20 20"/></svg>';
 function pintaOjo(){$('ojo').innerHTML=oculto?OJO_OFF:OJO_ON;$('ojo').setAttribute('aria-label',oculto?'Mostrar saldos':'Ocultar saldos');document.body.classList.toggle('ocu',oculto)}
 $('ojo').onclick=()=>{oculto=!oculto;try{localStorage.setItem('inversion_ocultar',oculto?'1':'0')}catch(e){}pintaOjo();renderAll()};
-function renderAll(){renderLock();pintaOjo();renderCar();renderCot();if($('vApo').classList.contains('on'))renderApo();if($('vSim').classList.contains('on'))renderSim();if($('vGas').classList.contains('on'))renderGas();if($('vIA').classList.contains('on'))renderIA();$('verTxt').textContent=APP_VER}
+function renderAll(){renderLock();pintaOjo();renderCar();renderCot();if($('vApo').classList.contains('on'))renderApo();if($('vSim').classList.contains('on'))renderSim();if($('vGas').classList.contains('on'))renderGas();if($('vIA').classList.contains('on'))renderIA();if($('vAju').classList.contains('on'))renderSync();$('verTxt').textContent=APP_VER}
 
-load();normGastos();renderAll();actualizarCotizaciones(false);
+load();normGastos();const MOD_INICIO=S.mod||0;renderAll();arrancarSync(MOD_INICIO).finally(()=>actualizarCotizaciones(false));
 if(G().cfg.conectado&&Date.now()-(G().cfg.ult||0)>30*6e4)setTimeout(()=>sincronizar(false),1500);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!S.cot||Date.now()-S.cot>5*60000))actualizarCotizaciones(false)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;syncAlVolver().finally(()=>{if(!S.cot||Date.now()-S.cot>5*60000)actualizarCotizaciones(false)})});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 </script>
 </body>
