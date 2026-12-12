@@ -47,12 +47,12 @@ label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:12px 
 .wrap{flex-wrap:wrap}
 
 /* Patrimonio */
-#hero{background:var(--hero);color:#fff;border:0;border-bottom:4px solid var(--ac)}
-#hero .big{font-size:32px;font-weight:700;letter-spacing:-.01em;margin:4px 0;font-family:var(--serif)}
-#hero .sub{opacity:.9;font-size:14px}
-#hero .mix{display:flex;height:8px;border-radius:99px;overflow:hidden;background:#ffffff33;margin-top:12px}
-#hero .mix i{display:block;height:100%}
-#hero .leg{display:flex;gap:14px;margin-top:6px;font-size:12px;opacity:.95;flex-wrap:wrap}
+#hero,#pHero{background:var(--hero);color:#fff;border:0;border-bottom:4px solid var(--ac)}
+#hero .big,#pHero .big{font-size:32px;font-weight:700;letter-spacing:-.01em;margin:4px 0;font-family:var(--serif)}
+#hero .sub,#pHero .sub{opacity:.9;font-size:14px}
+#hero .mix,#pHero .mix{display:flex;height:8px;border-radius:99px;overflow:hidden;background:#ffffff33;margin-top:12px}
+#hero .mix i,#pHero .mix i{display:block;height:100%}
+#hero .leg,#pHero .leg{display:flex;gap:14px;margin-top:6px;font-size:12px;opacity:.95;flex-wrap:wrap}
 
 /* Activos */
 .as{padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
@@ -108,6 +108,8 @@ nav button.on{color:var(--act)}
 .modal.on{display:flex}
 .sheet{background:var(--bg);border-radius:18px 18px 0 0;width:100%;max-width:600px;max-height:92vh;overflow:auto;padding:16px 16px calc(18px + var(--sab))}
 .shead{display:flex;align-items:center;gap:8px;margin-bottom:6px}.shead h2{flex:1}
+#cfgBtn{width:40px;height:40px;padding:0;border:none;background:none;font-size:21px;line-height:1;flex:none;filter:grayscale(1) brightness(1.6)}
+#cfgBtn.on{filter:none}
 #ojo{width:40px;height:40px;padding:0;border:none;background:none;color:var(--tx);display:flex;align-items:center;justify-content:center;flex:none}
 #ojo svg{width:24px;height:24px}
 body.ocu #apoImp,body.ocu #sNuc{-webkit-text-security:disc}
@@ -196,7 +198,7 @@ details>summary{cursor:pointer;color:var(--act);font-weight:600;font-size:13px;m
   <div id="lockMsg" class="mut small"></div>
 </div>
 <script>try{if(JSON.parse(localStorage.getItem('inversion_lock')||'null'))document.getElementById('lock').classList.add('on')}catch(e){}</script>
-<header><h1>Mi inversión</h1><div style="display:flex;align-items:center;gap:6px"><span class="mut small" id="actTxt"></span><button id="ojo" aria-label="Ocultar saldos"></button></div></header>
+<header><h1>Mi inversión</h1><div style="display:flex;align-items:center;gap:6px"><span class="mut small" id="actTxt"></span><button id="ojo" aria-label="Ocultar saldos"></button><button id="cfgBtn" aria-label="Ajustes">⚙️</button></div></header>
 
 <main>
   <!-- CARTERA -->
@@ -204,12 +206,9 @@ details>summary{cursor:pointer;color:var(--act);font-weight:600;font-size:13px;m
     <div class="card" id="hero"></div>
     <div class="card mt" id="mesCard" style="cursor:pointer"></div>
     <div class="between small mut" style="margin-top:10px;padding:0 4px"><span id="cotTxt"></span><button class="link fit" id="cotBtn">↻ Cotizaciones</button></div>
-    <div class="row mt"><button id="actualizar" class="pri">Actualizar valores</button><button id="addAct" class="fit">+ Inversión</button><button id="addCta" class="fit">+ Cuenta</button></div>
+    <div class="row mt"><button id="actualizar" class="pri">Actualizar valores</button><button id="addAct" class="fit">+ Inversión</button></div>
     <div class="card mt"><div class="between"><h2>Núcleo indexado</h2><span class="mut small num" id="nucTot"></span></div><div id="nucleo"></div></div>
     <div class="card" id="satCard"><div class="between"><h2>Satélite</h2><span class="mut small num" id="satTot"></span></div><div id="satelite"></div></div>
-    <div class="card"><div class="between"><h2>Cuentas y liquidez</h2><span class="mut small num" id="ctaTot"></span></div><div id="cuentas"></div></div>
-    <div class="card"><div class="between"><h2>Bienes y deudas</h2><span class="mut small num" id="bdTot"></span></div><div id="bienes"></div>
-      <div class="row mt"><button class="sm" id="addBien">+ Bien</button><button class="sm" id="addDeuda">+ Deuda</button></div></div>
     <div class="card" id="rentCard"><h2>Rentabilidad real</h2><div id="rent" class="mt"></div></div>
     <div class="card" id="expCard"><h2>Exposición de tu cartera</h2><div id="expo" class="mt"></div></div>
     <div class="card"><h2>Si vendieras hoy</h2><div id="impuestos" class="mt"></div>
@@ -219,7 +218,19 @@ details>summary{cursor:pointer;color:var(--act);font-weight:600;font-size:13px;m
         <div><label for="fReal">Ganancias ya hechas este año (€)</label><input id="fReal" type="number" inputmode="decimal" placeholder="0"></div></div>
       <div id="fRes" class="mt"></div>
     </div>
-    <button id="pdfBtn" class="mt" style="width:100%">📄 Informe en PDF</button>
+    <button id="pdfBtn" class="mt" style="width:100%">📄 PDF de la cartera</button>
+  </section>
+
+  <!-- PATRIMONIO (privado) -->
+  <section id="vPat" class="view">
+    <div class="card" id="pHero"></div>
+    <div class="card mt"><div class="between"><h2>Cartera de inversión</h2><button class="link fit" id="pVerCar">Ver cartera ›</button></div><div id="pInv"></div></div>
+    <div class="card"><div class="between"><h2>Cuentas y liquidez</h2><span class="mut small num" id="ctaTot"></span></div><div id="cuentas"></div>
+      <div class="row mt"><button class="sm" id="addCta">+ Cuenta</button></div></div>
+    <div class="card"><div class="between"><h2>Bienes y deudas</h2><span class="mut small num" id="bdTot"></span></div><div id="bienes"></div>
+      <div class="row mt"><button class="sm" id="addBien">+ Bien</button><button class="sm" id="addDeuda">+ Deuda</button></div></div>
+    <div class="card"><h2>Evolución del patrimonio</h2><div id="pEvo"></div></div>
+    <button id="pdfTodo" class="mt" style="width:100%">📄 Informe completo en PDF</button>
   </section>
 
   <!-- APORTAR -->
@@ -359,11 +370,11 @@ details>summary{cursor:pointer;color:var(--act);font-weight:600;font-size:13px;m
 
 <nav>
   <button data-v="vCar" class="on"><span class="i">💼</span>Cartera</button>
+  <button data-v="vPat"><span class="i">🏦</span>Patrimonio</button>
   <button data-v="vApo"><span class="i">➕</span>Aportar</button>
   <button data-v="vSim"><span class="i">📈</span>Simular</button>
   <button data-v="vGas"><span class="i">💳</span>Gastos</button>
   <button data-v="vIA"><span class="i">✨</span>Asistente</button>
-  <button data-v="vAju"><span class="i">⚙️</span>Ajustes</button>
 </nav>
 
 <!-- Editar inversión -->
@@ -575,24 +586,18 @@ function renderCar(){
   const inv=suma(S.activos,a=>a.valor),costo=suma(S.activos,a=>a.invertido),liq=suma(S.cuentas,c=>c.saldo),g=inv-costo;
   const gc=S.gastos&&S.gastos.cfg||{},bb=gc.conectado&&gc.saldo!=null?num(gc.saldo):null,bi=bienesTot(),de=deudasTot(),tot=inv+liq+(bb||0)+bi;
   const nuc=suma(grupo('nucleo'),a=>a.valor),sat=suma(grupo('satelite'),a=>a.valor);
-  const w=x=>tot>0?Math.max(0,x)*100/tot:0;
-  $('hero').innerHTML=`<h3 style="color:#ffffffcc">${bi||de?'Patrimonio neto':'Patrimonio total'}</h3><div class="big num">${eur(tot-de)}</div>
-    <div class="sub num">Invertido ${eur0(costo)} · vale ${eur0(inv)} · <b style="white-space:nowrap">${g>=0?'+':'−'}${eur0(Math.abs(g))}${costo?' ('+pct(g*100/costo)+')':''}</b></div>
-    ${bb!=null?`<div class="sub num" style="margin-top:2px">Cuentas ${eur0(liq)} · BBVA día a día ${eur0(bb)}${gc.saldoF?' <span style="opacity:.75">('+new Date(gc.saldoF).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+')</span>':''}</div>`:''}
-    ${bi||de?`<div class="sub num" style="margin-top:2px">${bi?'Bienes '+eur0(bi):''}${bi&&de?' · ':''}${de?'Deudas −'+eur0(de):''}</div>`:''}
-    <div class="mix">${tot?`<i style="width:${w(nuc)}%;background:#FF7A1A"></i><i style="width:${w(sat)}%;background:#FFC08A"></i><i style="width:${w(liq)}%;background:#ffffffaa"></i>${bb!=null?`<i style="width:${w(bb)}%;background:#bdb6ad"></i>`:''}${bi?`<i style="width:${w(bi)}%;background:#7d756c"></i>`:''}`:''}</div>
-    <div class="leg"><span>■ Inversión ${tot?pct(w(nuc),0):''}</span>${sat?`<span style="color:#FFC08A">■ Satélite ${pct(w(sat),0)}</span>`:''}<span>□ Ahorro ${tot?pct(w(liq),0):''}</span>${bb!=null?`<span style="color:#d6d1ca">■ BBVA ${pct(w(bb),0)}</span>`:''}${bi?`<span style="color:#b5ada3">■ Bienes ${pct(w(bi),0)}</span>`:''}</div>`;
-  renderBienes();renderRent();renderExpo();renderFisc();
+  const vis=S.activos.filter(a=>num(a.valor)>0);
+  $('hero').innerHTML=`<h3 style="color:#ffffffcc">${sat?'Cartera de inversión':'Cartera indexada'}</h3><div class="big num">${eur(inv)}</div>
+    <div class="sub num">Invertido ${eur0(costo)} · <b style="white-space:nowrap">${g>=0?'+':'−'}${eur0(Math.abs(g))}${costo?' ('+pct(g*100/costo)+')':''}</b></div>
+    <div class="mix">${inv>0?vis.map(a=>`<i style="width:${num(a.valor)*100/inv}%;background:${colorDe(a)}"></i>`).join(''):''}</div>
+    <div class="leg">${inv>0?vis.map(a=>`<span><span style="color:${colorDe(a)}">■</span> ${esc(a.ticker||a.nombre)} ${pct(num(a.valor)*100/inv,0)}</span>`).join(''):''}</div>`;
+  renderRent();renderExpo();renderFisc();renderPat();
   const ns=grupo('nucleo'),so=suma(ns,a=>a.objetivo);
   $('nucTot').textContent=eur(nuc);
   $('nucleo').innerHTML=(ns.length?ns.map(a=>filaActivo(a,nuc)).join(''):'<div class="mut small mt">Añade tus ETF con "+ Inversión".</div>')
     +(ns.length&&Math.abs(so-100)>.01?`<div class="aviso">Los pesos objetivo del núcleo suman ${pct(so)}. Ajústalos para que sumen 100 % (toca cada ETF).</div>`:'');
   const ss=grupo('satelite');$('satCard').style.display=ss.length?'block':'none';$('satTot').textContent=eur(sat);
   $('satelite').innerHTML=ss.map(a=>filaActivo(a,sat)).join('');
-  $('ctaTot').textContent=eur(liq);
-  $('cuentas').innerHTML=S.cuentas.length?S.cuentas.map(c=>`<div class="as" data-c="${c.id}"><div class="top"><span class="dot" style="background:var(--card2);border:1px solid var(--line)"></span>
-    <div class="nm"><b>${esc(c.nombre)}</b><span>${esc(c.banco||'')}${num(c.tae)?' · '+pct(c.tae,2)+' TAE · ~'+eur0(num(c.saldo)*num(c.tae)/100)+'/año':''}</span></div>
-    <div class="vl"><b class="num">${eur(c.saldo)}</b></div></div></div>`).join(''):'<div class="mut small mt">Añade tus cuentas con "+ Cuenta" para ver todo tu patrimonio.</div>';
   // Impuestos si vendieras todo hoy
   const gan=suma(S.activos,a=>Math.max(0,num(a.valor)-num(a.invertido))),per=suma(S.activos,a=>Math.min(0,num(a.valor)-num(a.invertido))),neta=gan+per,imp=impuesto(neta);
   $('impuestos').innerHTML=S.activos.length?`<table><tr><td>Ganancias</td><td class="r up">${eur(gan)}</td></tr><tr><td>Pérdidas</td><td class="r down">${eur(per)}</td></tr>
@@ -607,6 +612,27 @@ function renderCar(){
     :`<div class="between"><h2>Aportación de ${mesN}: ${eur0(C)}</h2>${reg?'<span class="ok small">✓ Hecha</span>':'<span class="mut small">Registrar ›</span>'}</div>
       <div class="row wrap" style="margin-top:8px;gap:6px">${Rm.map(x=>`<span class="fit" style="background:var(--card2);border-radius:8px;padding:5px 9px;font-size:13px"><span class="dot" style="display:inline-block;width:9px;height:9px;background:${colorDe(x.a)}"></span> ${esc(x.a.ticker||x.a.nombre)} <b>${eur0(x.imp)}</b></span>`).join('')}</div>
       <div class="mut small" style="margin-top:6px">Calculado con las cotizaciones actuales para acercar cada ETF al centro de su rango.</div>`;
+}
+
+/* ---------- Patrimonio (pestaña privada) ---------- */
+function renderPat(){
+  const inv=suma(S.activos,a=>a.valor),costo=suma(S.activos,a=>a.invertido),liq=suma(S.cuentas,c=>c.saldo),g=inv-costo;
+  const gc=S.gastos&&S.gastos.cfg||{},bb=gc.conectado&&gc.saldo!=null?num(gc.saldo):null,bi=bienesTot(),de=deudasTot(),tot=inv+liq+(bb||0)+bi;
+  const nuc=suma(grupo('nucleo'),a=>a.valor),sat=suma(grupo('satelite'),a=>a.valor);
+  const w=x=>tot>0?Math.max(0,x)*100/tot:0;
+  $('pHero').innerHTML=`<h3 style="color:#ffffffcc">${bi||de?'Patrimonio neto':'Patrimonio total'}</h3><div class="big num">${eur(tot-de)}</div>
+    <div class="sub num">Invertido ${eur0(costo)} · vale ${eur0(inv)} · <b style="white-space:nowrap">${g>=0?'+':'−'}${eur0(Math.abs(g))}${costo?' ('+pct(g*100/costo)+')':''}</b></div>
+    ${bb!=null?`<div class="sub num" style="margin-top:2px">Cuentas ${eur0(liq)} · BBVA día a día ${eur0(bb)}${gc.saldoF?' <span style="opacity:.75">('+new Date(gc.saldoF).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+')</span>':''}</div>`:''}
+    ${bi||de?`<div class="sub num" style="margin-top:2px">${bi?'Bienes '+eur0(bi):''}${bi&&de?' · ':''}${de?'Deudas −'+eur0(de):''}</div>`:''}
+    <div class="mix">${tot?`<i style="width:${w(nuc)}%;background:#FF7A1A"></i><i style="width:${w(sat)}%;background:#FFC08A"></i><i style="width:${w(liq)}%;background:#ffffffaa"></i>${bb!=null?`<i style="width:${w(bb)}%;background:#bdb6ad"></i>`:''}${bi?`<i style="width:${w(bi)}%;background:#7d756c"></i>`:''}`:''}</div>
+    <div class="leg"><span>■ Inversión ${tot?pct(w(nuc),0):''}</span>${sat?`<span style="color:#FFC08A">■ Satélite ${pct(w(sat),0)}</span>`:''}<span>□ Ahorro ${tot?pct(w(liq),0):''}</span>${bb!=null?`<span style="color:#d6d1ca">■ BBVA ${pct(w(bb),0)}</span>`:''}${bi?`<span style="color:#b5ada3">■ Bienes ${pct(w(bi),0)}</span>`:''}</div>`;
+  $('pInv').innerHTML=S.activos.length?`<div class="kv"><span>Valor actual</span><b class="num">${eur(inv)}</b></div><div class="kv"><span>Ganancia</span><b class="num ${g>=0?'up':'down'}">${g>=0?'+':'−'}${eur(Math.abs(g))}${costo?' ('+pct(g*100/costo)+')':''}</b></div>`:'<div class="mut small">Sin inversiones todavía.</div>';
+  $('ctaTot').textContent=eur(liq);
+  $('cuentas').innerHTML=S.cuentas.length?S.cuentas.map(c=>`<div class="as" data-c="${c.id}"><div class="top"><span class="dot" style="background:var(--card2);border:1px solid var(--line)"></span>
+    <div class="nm"><b>${esc(c.nombre)}</b><span>${esc(c.banco||'')}${num(c.tae)?' · '+pct(c.tae,2)+' TAE · ~'+eur0(num(c.saldo)*num(c.tae)/100)+'/año':''}</span></div>
+    <div class="vl"><b class="num">${eur(c.saldo)}</b></div></div></div>`).join(''):'<div class="mut small mt">Añade tus cuentas con "+ Cuenta" para ver todo tu patrimonio.</div>';
+  renderBienes();
+  const ev=sparkline('p','Patrimonio neto');$('pEvo').innerHTML=ev||'<div class="nota">Se irá dibujando sola: la app apunta cada día el valor de tu patrimonio.</div>';
 }
 $('mesCard').onclick=()=>show('vApo');
 $('cotBtn').onclick=()=>actualizarCotizaciones(true);
@@ -820,7 +846,7 @@ function renderCot(){
 }
 
 /* ---------- Ajustes ---------- */
-const APP_VER='17 · 12 dic 2026';
+const APP_VER='18 · 12 dic 2026';
 async function compartir(blob,nombre,tipo){const file=new File([blob],nombre,{type:tipo});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombre});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -1391,10 +1417,10 @@ function twr(){const h=(S.hist||[]).filter(x=>x.v>0);if(h.length<2)return null;l
   for(let i=1;i<h.length;i++){const a=h[i-1],b=h[i],cf=b.c-a.c;if(a.v>0)g*=(b.v-cf)/a.v}
   const dias=(new Date(h[h.length-1].f)-new Date(h[0].f))/864e5;return{tot:g-1,anual:dias>=365?Math.pow(g,365.25/dias)-1:null,dias,desde:h[0].f}}
 const sgn=n=>(n>=0?'+':'−')+pct(Math.abs(n*100),2);
-function sparkline(){const h=(S.hist||[]).filter(x=>x.p!=null);if(h.length<2)return'';const W=340,H=70,vs=h.map(x=>x.p),mn=Math.min(...vs),mx=Math.max(...vs),rg=mx-mn||1;
-  const pts=h.map((x,i)=>(4+i*(W-8)/(h.length-1)).toFixed(1)+','+(H-6-(x.p-mn)/rg*(H-14)).toFixed(1)).join(' ');
+function sparkline(k='p',et='Patrimonio neto'){const h=(S.hist||[]).filter(x=>x[k]!=null);if(h.length<2)return'';const W=340,H=70,vs=h.map(x=>x[k]),mn=Math.min(...vs),mx=Math.max(...vs),rg=mx-mn||1;
+  const pts=h.map((x,i)=>(4+i*(W-8)/(h.length-1)).toFixed(1)+','+(H-6-(x[k]-mn)/rg*(H-14)).toFixed(1)).join(' ');
   return `<div class="spark"><svg viewBox="0 0 ${W} ${H}" width="100%" height="70"><polyline fill="none" stroke="var(--ac)" stroke-width="2" points="${pts}"/></svg>
-    <div class="between small mut"><span>${fCorta(h[0].f)}</span><span>Patrimonio neto</span><span>${fCorta(h[h.length-1].f)}</span></div></div>`}
+    <div class="between small mut"><span>${fCorta(h[0].f)}</span><span>${et}</span><span>${fCorta(h[h.length-1].f)}</span></div></div>`}
 function renderRent(){$('rentCard').style.display=S.activos.length?'block':'none';if(!S.activos.length)return;
   const P=patrimonio(),g=P.inv-P.costo,R=rentReal(),T=twr();let h='';
   h+=`<div class="kv"><span>Ganancia sobre lo invertido</span><b class="${g>=0?'up':'down'}">${g>=0?'+':'−'}${eur0(Math.abs(g))}${P.costo?' ('+sgn(g/P.costo)+')':''}</b></div>`;
@@ -1407,7 +1433,7 @@ function renderRent(){$('rentCard').style.display=S.activos.length?'block':'none
     if(R.sin>1)h+=`<div class="nota">Incluye ${eur0(R.sin)} sin fecha que cuento como invertidos el ${fCorta(S.rentIni)}. <button class="link" id="rentCambia">Cambiar fecha</button></div>`}
   h+=T&&T.dias>=7?`<div class="kv"><span>Rentabilidad de la cartera (TWR)</span><b>${sgn(T.anual??T.tot)}${T.anual==null?'':' al año'}</b></div><div class="nota">Desde el ${fCorta(T.desde)} (${Math.round(T.dias)} días), sin contar el efecto de cuándo aportas.</div>`
     :'<div class="nota">La rentabilidad de la cartera (TWR) se irá calculando sola: la app apunta cada día el valor de tu cartera.</div>';
-  h+=sparkline();
+  h+=sparkline('v','Valor de la cartera');
   h+='<div class="nota">La TIR mide lo que ganas tú, teniendo en cuenta cuándo metiste cada euro. La TWR mide cómo lo han hecho tus fondos, como lo publican los bancos.</div>';
   $('rent').innerHTML=h;
   if($('rentIniBtn'))$('rentIniBtn').onclick=abrirInicio;
@@ -1500,7 +1526,7 @@ function extraSim(rent){const sm=S.sim;let h='';
 function cargarJS(src,listo){return new Promise((ok,ko)=>{if(listo())return ok();const s=document.createElement('script');s.src=src;s.onload=()=>listo()?ok():ko(new Error('no cargó'));s.onerror=ko;document.head.appendChild(s)})}
 const eP=(n,d=2)=>(+n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR',minimumFractionDigits:d,maximumFractionDigits:d});
 const pP=(n,d=1)=>(+n||0).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d})+' %';
-async function informePDF(){
+async function informePDF(modo='todo'){const solo=modo==='cartera';
   try{await cargarJS('https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js',()=>window.jspdf&&window.jspdf.jsPDF)}catch(e){return toast('No se pudo preparar el PDF: hace falta conexión la primera vez',1)}
   const {jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'}),M=16,W=210-2*M;let y=0,pag=1;
   const tx=s=>String(s??'').replace(/−/g,'-').replace(/[  ]/g,' ').replace(/[^\x00-\xff€•…–—‘’“”]/g,'');
@@ -1516,12 +1542,12 @@ async function informePDF(){
   // Cabecera
   d.setFillColor(20,20,20);d.rect(0,0,210,30,'F');d.setFillColor(255,122,26);d.rect(0,30,210,1.6,'F');
   d.setFont('times','bold');d.setFontSize(22);d.setTextColor(255);d.text(tx('Mi inversión'),M,16);
-  d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(255,138,61);d.text(tx('Informe a '+new Date().toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})),M,23);
+  d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(255,138,61);d.text(tx((solo?'Cartera indexada · ':'Informe completo · ')+new Date().toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})),M,23);
   y=42;
   const P=patrimonio(),g=P.inv-P.costo;
   h2('Resumen');
-  fila('Patrimonio neto',eP(P.neto));fila('Inversiones',eP(P.inv));fila('Dinero invertido',eP(P.costo));fila('Ganancia',(g>=0?'+':'-')+eP(Math.abs(g))+(P.costo?' ('+pP(g*100/P.costo)+')':''),g<0);
-  fila('Cuentas y liquidez',eP(P.liq));if(P.bb)fila('Cuenta del día a día (BBVA)',eP(P.bb));if(P.bi)fila('Bienes',eP(P.bi));if(P.de)fila('Deudas','-'+eP(P.de),true);
+  if(!solo)fila('Patrimonio neto',eP(P.neto));fila(solo?'Valor de la cartera':'Inversiones',eP(P.inv));fila('Dinero invertido',eP(P.costo));fila('Ganancia',(g>=0?'+':'-')+eP(Math.abs(g))+(P.costo?' ('+pP(g*100/P.costo)+')':''),g<0);
+  if(!solo){fila('Cuentas y liquidez',eP(P.liq));if(P.bb)fila('Cuenta del día a día (BBVA)',eP(P.bb));if(P.bi)fila('Bienes',eP(P.bi));if(P.de)fila('Deudas','-'+eP(P.de),true)}
   const R=rentReal(),T=twr();
   h2('Rentabilidad');
   if(R.F&&R.r!=null){fila('Rentabilidad anual (TIR)',(R.r>=0?'+':'-')+pP(Math.abs(R.r*100),2));fila('En todo el periodo (desde '+fCorta(R.desde)+')',(R.periodo>=0?'+':'-')+pP(Math.abs(R.periodo*100),2))}
@@ -1539,16 +1565,16 @@ async function informePDF(){
   fila('Este mes',eP(suma(ap.filter(p=>p.fecha.slice(0,7)===mes),p=>p.imp)));fila('Este año',eP(suma(ap.filter(p=>p.fecha.slice(0,4)===ano),p=>p.imp)));fila('Total registrado',eP(suma(ap,p=>p.imp)));
   const pm={};for(const p of ap.filter(p=>p.fecha.slice(0,4)===ano))pm[p.fecha.slice(0,7)]=(pm[p.fecha.slice(0,7)]||0)+num(p.imp);
   if(Object.keys(pm).length)tabla(['Mes de '+ano,'Aportado'],Object.keys(pm).sort().map(k=>[MESES[+k.slice(5)-1],eP(pm[k])]),[60,40],[1]);
-  if(PATRI().length){h2('Bienes y deudas');for(const x of PATRI())fila(x.nombre+(x.tipo==='deuda'&&num(x.cuota)?' ('+eP(x.cuota,0)+'/mes, '+txtMeses(mesesDeuda(x))+')':''),(x.tipo==='deuda'?'-':'')+eP(x.valor),x.tipo==='deuda')}
+  if(!solo&&PATRI().length){h2('Bienes y deudas');for(const x of PATRI())fila(x.nombre+(x.tipo==='deuda'&&num(x.cuota)?' ('+eP(x.cuota,0)+'/mes, '+txtMeses(mesesDeuda(x))+')':''),(x.tipo==='deuda'?'-':'')+eP(x.valor),x.tipo==='deuda')}
   h2('Impuestos si vendieras todo hoy');
   const gan=suma(S.activos,a=>Math.max(0,num(a.valor)-num(a.invertido))),per=suma(S.activos,a=>Math.min(0,num(a.valor)-num(a.invertido))),neta=gan+per,imp=impuesto(neta);
   fila('Ganancia neta',eP(neta));fila('Impuesto estimado (19-30 %)',eP(imp));fila('Te quedaría limpio',eP(P.inv-imp));
   parr('Escala estatal del ahorro, sin otras ganancias o pérdidas del año y con el coste medio (Hacienda aplica FIFO).',8,130);
-  const ia=(S.ia&&S.ia.hist||[]).find(h=>h.tipo==='inf'&&Date.now()-h.t<31*864e5);
+  const ia=!solo&&(S.ia&&S.ia.hist||[]).find(h=>h.tipo==='inf'&&Date.now()-h.t<31*864e5);
   if(ia){h2('Comentario del asistente ('+fCorta(new Date(ia.t).toISOString().slice(0,10))+')');for(const l of ia.texto.replace(/\*\*/g,'').replace(/^#+\s*/gm,'').split('\n').filter(x=>x.trim()))parr(l.replace(/^\s*[-*•]\s+/,'• '),9.5,40);parr('Texto generado por IA: puede contener errores.',8,130)}
   pie();
-  await compartir(d.output('blob'),'informe-inversion-'+hoyISO()+'.pdf','application/pdf')}
-$('pdfBtn').onclick=async()=>{const b=$('pdfBtn');if(b.disabled)return;b.disabled=true;b.textContent='Preparando el PDF…';try{await informePDF()}catch(e){toast('No se pudo crear el PDF',1)}finally{b.disabled=false;b.textContent='📄 Informe en PDF'}};
+  await compartir(d.output('blob'),(solo?'cartera-':'patrimonio-')+hoyISO()+'.pdf','application/pdf')}
+for(const [id,modo] of [['pdfBtn','cartera'],['pdfTodo','todo']])$(id).onclick=async()=>{const b=$(id),t=b.textContent;if(b.disabled)return;b.disabled=true;b.textContent='Preparando el PDF…';try{await informePDF(modo)}catch(e){toast('No se pudo crear el PDF',1)}finally{b.disabled=false;b.textContent=t}};
 
 /* =====================================================================
    SINCRONIZACIÓN cifrada (AES-GCM con tu frase) en el Worker «ia»
@@ -1608,8 +1634,9 @@ function extraContexto(){const L=[],P=patrimonio(),R=rentReal(),T=twr(),E=exposi
   return L}
 
 /* ---------- Navegación ---------- */
-function show(v){if(v==='vGas'&&G().cfg.conectado&&Date.now()-(G().cfg.ult||0)>30*6e4)setTimeout(()=>sincronizar(false),50);document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));renderAll();scrollTo(0,0)}
+function show(v){if(v==='vGas'&&G().cfg.conectado&&Date.now()-(G().cfg.ult||0)>30*6e4)setTimeout(()=>sincronizar(false),50);document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('cfgBtn').classList.toggle('on',v==='vAju');renderAll();scrollTo(0,0)}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
+$('cfgBtn').onclick=()=>show('vAju');$('pVerCar').onclick=()=>show('vCar');
 /* ---------- Bloqueo con Face ID (llave de acceso del iPhone) + código de reserva ----------
    La huella de la cara nunca sale del iPhone: la app solo recibe un "sí, es él". */
 const LK='inversion_lock';
