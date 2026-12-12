@@ -395,6 +395,7 @@ details>summary{cursor:pointer;color:var(--act);font-weight:600;font-size:13px;m
   <div class="row"><div><label>Grupo</label><select id="aGru"><option value="nucleo">Núcleo indexado</option><option value="satelite">Satélite</option></select></div>
     <div><label>Peso objetivo (%)</label><input id="aObj" type="number" inputmode="decimal" step="0.5"></div></div>
   <label for="aCom">Composición (para la exposición por países y sectores)</label><select id="aCom"></select>
+  <div class="row" id="aAccRow" style="display:none"><div><label for="aPais">País de la empresa</label><select id="aPais"></select></div><div><label for="aSec">Sector</label><select id="aSec"></select></div></div>
   <label>Rango aceptable (%), opcional</label>
   <div class="row"><input id="aMin" type="number" inputmode="decimal" step="0.5" placeholder="Desde"><span class="fit mut">a</span><input id="aMax" type="number" inputmode="decimal" step="0.5" placeholder="Hasta"></div>
   <p class="mut small" style="margin:4px 0 0">Si pones rango y dejas vacío el objetivo, se usa el centro del rango.</p>
@@ -655,6 +656,7 @@ function abrirActivo(id){aAct=id?S.activos.find(a=>a.id===id):null;const a=aAct|
   $('aNom').value=a.nombre||'';$('aTic').value=a.ticker||'';$('aIsin').value=a.isin||'';$('aYah').value=a.yahoo||'';$('aGru').value=a.grupo||'nucleo';$('aObj').value=a.objetivo??'';$('aMin').value=a.objMin??'';$('aMax').value=a.objMax??'';
   $('aVal').value=a.valor??'';$('aInv').value=a.invertido??'';$('aPar').value=a.part??'';$('aPlan').value=a.plan??'';
   const det=detectaCompo(a);$('aCom').innerHTML=`<option value="">Automática${det?' ('+COMPO[det].n+')':' (sin detectar)'}</option>`+Object.entries(COMPO).map(([k,c])=>`<option value="${k}">${esc(c.n)}</option>`).join('');$('aCom').value=a.compo||'';
+  $('aPais').innerHTML=REGIONES.map(r=>`<option>${r}</option>`).join('');$('aSec').innerHTML=SEC.map(r=>`<option>${r}</option>`).join('');$('aPais').value=a.pais||'EE. UU.';$('aSec').value=a.sector||'Tecnología';$('aAccRow').style.display=$('aCom').value==='accion'?'flex':'none';
   $('actModal').classList.add('on')}
 $('addAct').onclick=()=>abrirActivo(null);$('aClose').onclick=()=>$('actModal').classList.remove('on');
 $('aSave').onclick=()=>{const nom=$('aNom').value.trim();if(!nom){toast('Ponle nombre',1);return}
@@ -662,7 +664,7 @@ $('aSave').onclick=()=>{const nom=$('aNom').value.trim();if(!nom){toast('Ponle n
   if(mn!==''&&mx!==''&&mn>mx){toast('El rango está al revés',1);return}
   const ob=$('aObj').value===''&&mn!==''&&mx!==''?(mn+mx)/2:num($('aObj').value);
   const d={nombre:nom,ticker:$('aTic').value.trim().toUpperCase(),isin:$('aIsin').value.trim().toUpperCase(),yahoo:$('aYah').value.trim().toUpperCase(),grupo:$('aGru').value,objetivo:ob,objMin:mn,objMax:mx,
-    valor:num($('aVal').value),invertido:num($('aInv').value),part:$('aPar').value===''?'':num($('aPar').value),plan:num($('aPlan').value),compo:$('aCom').value};
+    valor:num($('aVal').value),invertido:num($('aInv').value),part:$('aPar').value===''?'':num($('aPar').value),plan:num($('aPlan').value),compo:$('aCom').value,pais:$('aCom').value==='accion'?$('aPais').value:'',sector:$('aCom').value==='accion'?$('aSec').value:''};
   if(aAct)Object.assign(aAct,d);else S.activos.push(Object.assign({id:nid('a')},d));
   save();$('actModal').classList.remove('on');renderAll();toast('Guardado')};
 $('aDel').onclick=()=>{if(!confirm('¿Borrar '+aAct.nombre+'? Su historial de aportaciones se conserva.'))return;S.activos=S.activos.filter(a=>a!==aAct);save();$('actModal').classList.remove('on');renderAll()};
@@ -855,7 +857,7 @@ function renderCot(){
 }
 
 /* ---------- Ajustes ---------- */
-const APP_VER='19 · 12 dic 2026';
+const APP_VER='20 · 12 dic 2026';
 async function compartir(blob,nombre,tipo){const file=new File([blob],nombre,{type:tipo});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombre});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -1322,7 +1324,7 @@ async function pedirIA(tipo,q){
 const TEMAS_EXP={sp500:{es:'S&P 500 previsiones',en:'S&P 500 outlook strategists'},world:{es:'bolsa mundial perspectivas',en:'global equities outlook'},acwi:{es:'bolsa mundial perspectivas',en:'global equities outlook'},
   em:{es:'mercados emergentes perspectivas',en:'emerging markets equities outlook'},oro:{es:'oro previsión precio',en:'gold price forecast'},europa:{es:'bolsa europea previsiones',en:'European stocks outlook'},
   exus:{es:'bolsa internacional perspectivas',en:'international stocks outlook'},bonos:{es:'renta fija perspectivas',en:'bond market outlook'}};
-function temasExpertos(){const v=new Set(),L=[];for(const a of S.activos){const k=compoDe(a);if(TEMAS_EXP[k]&&!v.has(TEMAS_EXP[k].es)){v.add(TEMAS_EXP[k].es);L.push(TEMAS_EXP[k])}}return L.slice(0,5)}
+function temasExpertos(){const v=new Set(),L=[];for(const a of S.activos){const k=compoDe(a);if(k==='accion'){const n=(a.nombre||a.ticker||'').trim();if(n&&!v.has(n)){v.add(n);L.push({es:n+' acciones análisis',en:n+' stock analysts'})}continue}if(TEMAS_EXP[k]&&!v.has(TEMAS_EXP[k].es)){v.add(TEMAS_EXP[k].es);L.push(TEMAS_EXP[k])}}return L.slice(0,5)}
 // Convierte [3] en un enlace a la fuente 3
 function citasIA(html,tit){if(!tit||!tit.length)return html;return html.replace(/\[(\d{1,2})\]/g,(m,n)=>{const t=tit[+n-1];return t&&/^https:\/\//.test(t.link||'')?`<a href="${esc(t.link)}" target="_blank" rel="noopener" style="color:var(--act);text-decoration:none;font-size:.85em">[${n}]</a>`:m})}
 // Texto de la IA → HTML seguro (solo negritas, listas y títulos)
@@ -1483,10 +1485,13 @@ const COMPO={
   oro:{n:'Oro',reg:{'Oro':100},sec:{'Oro':100}},
   bonos:{n:'Bonos (renta fija)',reg:{'Renta fija':100},sec:{'Renta fija':100}},
   monetario:{n:'Monetario (liquidez)',reg:{'Liquidez':100},sec:{'Liquidez':100}},
+  accion:{n:'Acción individual (elige país y sector)',reg:{},sec:{},manual:true},
 };
+const REGIONES=['EE. UU.','Europa','Japón','Otros desarrollados','China','Taiwán','Corea del Sur','India','Otros emergentes'];
+$('aCom').onchange=()=>{$('aAccRow').style.display=$('aCom').value==='accion'?'flex':'none'};
 (function(){const mez=(a,b,pa)=>{const o={};for(const[k,v]of Object.entries(a))o[k]=(o[k]||0)+v*pa;for(const[k,v]of Object.entries(b))o[k]=(o[k]||0)+v*(1-pa);return o};
   COMPO.acwi.reg=mez(COMPO.world.reg,COMPO.em.reg,.874);COMPO.acwi.sec=mez(COMPO.world.sec,COMPO.em.sec,.874);
-  for(const c of Object.values(COMPO))for(const k of ['reg','sec']){const t=Object.values(c[k]).reduce((s,x)=>s+x,0);for(const n in c[k])c[k][n]*=100/t}})();
+  for(const c of Object.values(COMPO))if(!c.manual)for(const k of ['reg','sec']){const t=Object.values(c[k]).reduce((s,x)=>s+x,0);for(const n in c[k])c[k][n]*=100/t}})();
 function detectaCompo(a){const t=((a.nombre||'')+' '+(a.ticker||'')+' '+(a.isin||'')).toLowerCase();
   if(/\b(oro|gold|sgln|ppfb|4gld|egln|igln|xad5)\b/.test(t)||/physical gold|xetra-gold/.test(t))return'oro';
   if(/all[- ]?world|acwi|\b(vwce|vwrl|vwra|ssac|iusq|isac)\b/.test(t))return'acwi';
@@ -1500,6 +1505,7 @@ function detectaCompo(a){const t=((a.nombre||'')+' '+(a.ticker||'')+' '+(a.isin|
 const compoDe=a=>{const k=a.compo||detectaCompo(a);return COMPO[k]?k:''};
 function exposicion(){const tot=suma(S.activos,a=>a.valor),R={},X={};let sin=0;const sinN=[];
   for(const a of S.activos){const v=num(a.valor),k=compoDe(a);if(!v)continue;if(!k){sin+=v;sinN.push(a.ticker||a.nombre);continue}
+    if(k==='accion'){const pa=a.pais||'EE. UU.',se=a.sector||'Sin datos';R[pa]=(R[pa]||0)+v;X[se]=(X[se]||0)+v;continue}
     for(const[n,p]of Object.entries(COMPO[k].reg))R[n]=(R[n]||0)+v*p/100;for(const[n,p]of Object.entries(COMPO[k].sec))X[n]=(X[n]||0)+v*p/100}
   if(sin){R['Sin datos']=sin;X['Sin datos']=sin}return{tot,R,X,sinN}}
 function barras(o,tot,max=8){const e=Object.entries(o).sort((a,b)=>b[1]-a[1]);let L=e.slice(0,max);const resto=e.slice(max).reduce((s,x)=>s+x[1],0);if(resto)L.push(['Otros',resto]);
