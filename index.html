@@ -403,6 +403,14 @@ details>summary{cursor:pointer;color:var(--act);font-weight:600;font-size:13px;m
   <div class="row mt"><button class="dan fit" id="bdDel">Borrar</button><button class="pri" id="bdSave">Guardar</button></div>
 </div></div>
 
+<!-- Fecha de inicio para la rentabilidad -->
+<div class="modal" id="riModal"><div class="sheet">
+  <div class="shead"><h2>¿Desde cuándo inviertes?</h2><button class="sm fit" id="riClose">Cerrar</button></div>
+  <p class="mut small" style="margin-top:0" id="riTxt"></p>
+  <label for="riFec">Mes aproximado</label><input id="riFec" type="month">
+  <button class="pri mt" id="riOk" style="width:100%">Guardar</button>
+</div></div>
+
 <!-- Actualizar todos los valores -->
 <div class="modal" id="updModal"><div class="sheet">
   <div class="shead"><h2>Actualizar valores</h2><button class="sm fit" id="uClose">Cerrar</button></div>
@@ -812,7 +820,7 @@ function renderCot(){
 }
 
 /* ---------- Ajustes ---------- */
-const APP_VER='16 · 12 dic 2026';
+const APP_VER='17 · 12 dic 2026';
 async function compartir(blob,nombre,tipo){const file=new File([blob],nombre,{type:tipo});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombre});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -1390,8 +1398,8 @@ function sparkline(){const h=(S.hist||[]).filter(x=>x.p!=null);if(h.length<2)ret
 function renderRent(){$('rentCard').style.display=S.activos.length?'block':'none';if(!S.activos.length)return;
   const P=patrimonio(),g=P.inv-P.costo,R=rentReal(),T=twr();let h='';
   h+=`<div class="kv"><span>Ganancia sobre lo invertido</span><b class="${g>=0?'up':'down'}">${g>=0?'+':'−'}${eur0(Math.abs(g))}${P.costo?' ('+sgn(g/P.costo)+')':''}</b></div>`;
-  if(R.falta)h+=`<div class="aviso">Tienes ${eur0(R.sin)} invertidos que no están en el historial de aportaciones. Para calcular la rentabilidad anual, dime cuándo empezaste a invertir:
-      <input id="rentIni" type="date" style="margin-top:8px" max="${hoyISO()}"></div>`;
+  if(R.falta)h+=`<div class="aviso">Tienes ${eur0(R.sin)} invertidos que no están en el historial de aportaciones. Para calcular la rentabilidad anual, dime cuándo empezaste a invertir.
+      <button class="pri" id="rentIniBtn" style="width:100%;margin-top:8px">Indicar la fecha</button></div>`;
   else if(R.vacio)h+='<div class="nota">Registra tus aportaciones (pestaña Aportar) para calcular la rentabilidad anual.</div>';
   else{h+=`<div class="kv"><span>Rentabilidad anual (TIR)</span><b class="${(R.r||0)>=0?'up':'down'}">${R.r==null?'—':sgn(R.r)}</b></div>
       <div class="kv"><span>En todo el periodo (desde ${fCorta(R.desde)})</span><b>${R.periodo==null?'—':sgn(R.periodo)}</b></div>`;
@@ -1402,8 +1410,16 @@ function renderRent(){$('rentCard').style.display=S.activos.length?'block':'none
   h+=sparkline();
   h+='<div class="nota">La TIR mide lo que ganas tú, teniendo en cuenta cuándo metiste cada euro. La TWR mide cómo lo han hecho tus fondos, como lo publican los bancos.</div>';
   $('rent').innerHTML=h;
-  if($('rentIni'))$('rentIni').onchange=e=>{if(!e.target.value)return;S.rentIni=e.target.value;save();renderAll()};
-  if($('rentCambia'))$('rentCambia').onclick=()=>{S.rentIni='';renderRent()}}
+  if($('rentIniBtn'))$('rentIniBtn').onclick=abrirInicio;
+  if($('rentCambia'))$('rentCambia').onclick=abrirInicio}
+// La fecha se pide en una hoja aparte: así el calendario no se cierra si la cartera se actualiza mientras eliges
+function abrirInicio(){const i=$('riFec');if(i.type!=='month')i.type='date';const R=flujos();
+  $('riTxt').textContent=`Tienes ${eur0(R.sin||0)} invertidos que no están en el historial de aportaciones. Los contaré como invertidos en esa fecha. Si los fuiste metiendo poco a poco, elige un mes intermedio.`;
+  const v=S.rentIni||'';i.value=i.type==='month'?v.slice(0,7):v;i.max=i.type==='month'?hoyISO().slice(0,7):hoyISO();$('riModal').classList.add('on')}
+$('riClose').onclick=()=>$('riModal').classList.remove('on');
+$('riOk').onclick=()=>{const i=$('riFec'),v=i.value;if(!v)return toast('Elige el mes',1);
+  const f=i.type==='month'?(/^\d{4}-\d{2}$/.test(v)?v+'-15':''):v;if(!f||f>hoyISO())return toast('Esa fecha no vale',1);
+  S.rentIni=f;save();$('riModal').classList.remove('on');renderAll();toast('Fecha guardada')};
 
 /* =====================================================================
    EXPOSICIÓN · composición aproximada de cada índice
