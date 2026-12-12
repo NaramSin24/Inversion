@@ -138,6 +138,39 @@ ${lista.map(t => `- [${t.tema}] ${t.titulo}${t.fuente ? ' (' + t.fuente + ')' : 
         ], 1500);
         return json({ ...r, titulares: lista });
       }
+      if (ruta === '/expertos') {
+        const hoy = new Date(), anio = hoy.getUTCMonth() >= 9 ? hoy.getUTCFullYear() + 1 : hoy.getUTCFullYear();
+        const temas = (Array.isArray(b.temas) ? b.temas : []).filter(x => x && x.es && x.en).slice(0, 6);
+        temas.push({ es: 'previsiones bolsa', en: 'stock market outlook strategists' });
+        const busq = [];
+        for (const x of temas) { busq.push([googleRSS(String(x.es) + ' ' + anio + ' when:14d', 'es'), x.es]); busq.push([googleRSS(String(x.en) + ' ' + anio + ' when:14d', 'en'), x.en]); }
+        const listas = await Promise.all([
+          ...busq.map(([u, tema]) => leerRSS(u).then(l => l.slice(0, 5).map(i => ({ ...i, tema })))),
+          ...BLOGS.map(([n, u]) => leerRSS(u, { fuente: n, desc: 260 }).then(l => l.filter(i => i.t > Date.now() - 15 * 864e5).slice(0, 3).map(i => ({ ...i, tema: 'blog' })))),
+        ]);
+        const vistos = new Set(), todos = [];
+        for (const l of listas) for (const i of l) { const k = i.titulo.toLowerCase().slice(0, 60); if (!vistos.has(k)) { vistos.add(k); todos.push(i); } }
+        todos.sort((a, b) => (b.t || 0) - (a.t || 0));
+        const lista = todos.slice(0, 40);
+        if (!lista.length) return json({ texto: 'No he encontrado opiniones recientes.', titulares: [] });
+        const r = await pedir(env, [
+          { role: 'system', content: REGLAS },
+          { role: 'user', content: `Abajo tienes titulares y extractos de las dos últimas semanas, de medios y blogs de inversión de todo el mundo (en español e inglés), sobre las perspectivas de los mercados en los que invierto.
+Haz un resumen en español de QUÉ DICEN LOS EXPERTOS. Tú no opinas ni haces previsiones: solo recoges las de otros.
+Estructura:
+**Tono general**: en qué coinciden la mayoría.
+Un apartado por mercado que aparezca (EE. UU., bolsa mundial, emergentes, oro, Europa…): quién es optimista y quién pesimista, con las cifras u objetivos que den y su argumento.
+**Voces que discrepan**: si las hay.
+Reglas: cita cada dato con su número entre corchetes, por ejemplo [4], y di siempre quién lo dice (entidad, autor o medio). Usa solo lo que aparece en los titulares y extractos; si no queda claro quién lo dice, no lo atribuyas. Traduce al español lo que esté en inglés. Máximo 380 palabras.
+
+MIS INVERSIONES:
+${ctx.slice(0, 3000)}
+
+FUENTES:
+${lista.map((t, i) => `[${i + 1}] (${t.fuente || 'sin fuente'}${t.fecha ? ', ' + t.fecha : ''}) ${t.titulo}${t.desc ? ' — ' + t.desc : ''}`).join('\n')}` },
+        ], 1800);
+        return json({ ...r, titulares: lista });
+      }
     } catch (e) {
       return json({ error: String(e && e.message || e) }, 502);
     }
@@ -183,27 +216,39 @@ function texto(r) {
 const limpiar = t => String(t || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
 
 // Titulares de Google Noticias (España, última semana)
-async function titulares(q) {
+const titulares = q => leerRSS(googleRSS(q + ' when:7d', 'es'));
+function googleRSS(q, idioma) {
+  const e = idioma === 'en' ? '&hl=en-US&gl=US&ceid=US:en' : '&hl=es&gl=ES&ceid=ES:es';
+  return 'https://news.google.com/rss/search?q=' + encodeURIComponent(q) + e;
+}
+// Lee un canal RSS: titular, fuente, fecha, enlace y (si se pide) un extracto corto
+async function leerRSS(url, op = {}) {
   try {
-    const u = 'https://news.google.com/rss/search?q=' + encodeURIComponent(q + ' when:7d') + '&hl=es&gl=ES&ceid=ES:es';
-    const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (MiInversion)' }, cf: { cacheTtl: 1800 } });
+    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (MiInversion; lector RSS personal)' }, cf: { cacheTtl: 1800 } });
     if (!r.ok) return [];
     const xml = await r.text();
-    const items = xml.split('<item>').slice(1);
-    return items.map(it => {
-      const tag = n => { const m = it.match(new RegExp('<' + n + '[^>]*>([\\s\\S]*?)</' + n + '>')); return m ? desXML(m[1]) : ''; };
-      const fuente = tag('source');
+    return xml.split(/<item[\s>]/).slice(1).map(it => {
+      const tag = n => { const m = it.match(new RegExp('<' + n + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + n + '>')); return m ? desXML(m[1]) : ''; };
+      const fuente = op.fuente || tag('source');
       let titulo = tag('title');
       if (fuente && titulo.endsWith(' - ' + fuente)) titulo = titulo.slice(0, -(fuente.length + 3));
       const pd = Date.parse(tag('pubDate')) || 0;
       const link = tag('link');
+      const desc = op.desc ? tag('description').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, op.desc) : '';
       return {
-        titulo, fuente, t: pd,
+        titulo, fuente, t: pd, desc,
         fecha: pd ? new Date(pd).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'Europe/Madrid' }) : '',
         link: /^https:\/\//.test(link) ? link : '',
       };
     }).filter(x => x.titulo);
   } catch (e) { return []; }
 }
+// Blogs de inversión con canal público
+const BLOGS = [
+  ['A Wealth of Common Sense (Ben Carlson)', 'https://awealthofcommonsense.com/feed/'],
+  ['The Irrelevant Investor (Michael Batnick)', 'https://theirrelevantinvestor.com/feed/'],
+  ['Of Dollars and Data (Nick Maggiulli)', 'https://ofdollarsanddata.com/feed/'],
+  ['Abnormal Returns', 'https://abnormalreturns.com/feed/'],
+];
 const desXML = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').trim();

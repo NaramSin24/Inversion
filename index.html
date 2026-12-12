@@ -330,6 +330,7 @@ details>summary{cursor:pointer;color:var(--act);font-weight:600;font-size:13px;m
       <div class="between"><h2>Asistente</h2><button class="sm fit" id="iaCfgBtn">Conexión</button></div>
       <p class="mut small" style="margin:4px 0 0">Responde con tus datos reales, usando la IA de tu Cloudflare.</p>
       <div class="row mt"><button class="pri" id="iaInf">📊 Informe</button><button id="iaNot">📰 Noticias</button></div>
+      <button class="mt" id="iaExp" style="width:100%">🎙️ Qué dicen los expertos</button>
     </div>
     <div class="card">
       <h2>Pregúntale</h2>
@@ -854,7 +855,7 @@ function renderCot(){
 }
 
 /* ---------- Ajustes ---------- */
-const APP_VER='18 · 12 dic 2026';
+const APP_VER='19 · 12 dic 2026';
 async function compartir(blob,nombre,tipo){const file=new File([blob],nombre,{type:tipo});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombre});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -1301,11 +1302,12 @@ function errIA(e){return e.status===401?'La llave no coincide. Revisa APP_TOKEN 
 
 async function pedirIA(tipo,q){
   if(iaOcupado)return;const c=IA();if(!c.url||!c.token){abrirIA();return}
-  if(!S.activos.length&&tipo!=='not')return toast('Primero añade tus inversiones en Cartera',1);
+  if(!S.activos.length&&tipo!=='not'&&tipo!=='exp')return toast('Primero añade tus inversiones en Cartera',1);
   iaOcupado=true;pintaBotonesIA();
-  $('iaOut').insertAdjacentHTML('afterbegin',`<div class="card mt" id="iaEspera"><div class="pensando"><i></i><span>${tipo==='inf'?'Preparando el informe…':tipo==='not'?'Buscando noticias y resumiéndolas…':'Pensando…'}</span></div></div>`);
+  $('iaOut').insertAdjacentHTML('afterbegin',`<div class="card mt" id="iaEspera"><div class="pensando"><i></i><span>${tipo==='inf'?'Preparando el informe…':tipo==='not'?'Buscando noticias y resumiéndolas…':tipo==='exp'?'Leyendo a analistas y blogs de todo el mundo…':'Pensando…'}</span></div></div>`);
   try{let r;
     if(tipo==='inf')r=await iaSrv('/informe',{contexto:contextoIA()});
+    else if(tipo==='exp'){r=await iaSrv('/expertos',{temas:temasExpertos(),contexto:contextoIA()});r.temas=temasExpertos().map(t=>t.es)}
     else if(tipo==='not'){const temas=[...new Set(S.activos.map(temaDe).filter(Boolean))];r=await iaSrv('/noticias',{consultas:temas,contexto:contextoIA()});r.temas=temas}
     else{const reciente=c.hist.filter(h=>h.tipo==='q'&&Date.now()-h.t<30*6e4).slice(0,3).reverse();
       const historial=reciente.flatMap(h=>[{role:'user',content:h.q},{role:'assistant',content:h.texto}]);
@@ -1315,6 +1317,14 @@ async function pedirIA(tipo,q){
   catch(e){toast(errIA(e),1)}
   finally{iaOcupado=false;renderIA()}}
 
+
+// Temas para buscar opiniones de expertos, según lo que hay en la cartera
+const TEMAS_EXP={sp500:{es:'S&P 500 previsiones',en:'S&P 500 outlook strategists'},world:{es:'bolsa mundial perspectivas',en:'global equities outlook'},acwi:{es:'bolsa mundial perspectivas',en:'global equities outlook'},
+  em:{es:'mercados emergentes perspectivas',en:'emerging markets equities outlook'},oro:{es:'oro previsión precio',en:'gold price forecast'},europa:{es:'bolsa europea previsiones',en:'European stocks outlook'},
+  exus:{es:'bolsa internacional perspectivas',en:'international stocks outlook'},bonos:{es:'renta fija perspectivas',en:'bond market outlook'}};
+function temasExpertos(){const v=new Set(),L=[];for(const a of S.activos){const k=compoDe(a);if(TEMAS_EXP[k]&&!v.has(TEMAS_EXP[k].es)){v.add(TEMAS_EXP[k].es);L.push(TEMAS_EXP[k])}}return L.slice(0,5)}
+// Convierte [3] en un enlace a la fuente 3
+function citasIA(html,tit){if(!tit||!tit.length)return html;return html.replace(/\[(\d{1,2})\]/g,(m,n)=>{const t=tit[+n-1];return t&&/^https:\/\//.test(t.link||'')?`<a href="${esc(t.link)}" target="_blank" rel="noopener" style="color:var(--act);text-decoration:none;font-size:.85em">[${n}]</a>`:m})}
 // Texto de la IA → HTML seguro (solo negritas, listas y títulos)
 function mdIA(t){let h='',ul=false;
   for(let l of esc(t).split('\n')){l=l.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|\s)\*(\S[^*]*?)\*(?=\s|$|[.,;:])/g,'$1<i>$2</i>');
@@ -1326,21 +1336,22 @@ function mdIA(t){let h='',ul=false;
     if(l.trim())h+='<p>'+l+'</p>'}
   if(ul)h+='</ul>';return h}
 
-function pintaBotonesIA(){for(const id of ['iaInf','iaNot','iaAsk'])$(id).disabled=iaOcupado;$('iaAsk').textContent=iaOcupado?'Esperando a la IA…':'Preguntar'}
+function pintaBotonesIA(){for(const id of ['iaInf','iaNot','iaExp','iaAsk'])$(id).disabled=iaOcupado;$('iaAsk').textContent=iaOcupado?'Esperando a la IA…':'Preguntar'}
 function renderIA(){const c=IA();
   const sinConf=!c.url||!c.token;
   $('iaAviso').style.display=sinConf?'block':'none';
   if(sinConf)$('iaAviso').innerHTML=`<h2>Conecta tu IA</h2><p class="mut small">Necesita un pequeño servidor tuyo en Cloudflare (Worker <b>ia</b>, gratuito). Cuando lo tengas creado, pon aquí su dirección y la llave.</p><button class="pri" style="width:100%" onclick="abrirIA()">Configurar la conexión</button>`;
   $('iaSug').innerHTML=SUGERENCIAS.map(s=>`<button class="chip" data-q="${esc(s)}">${esc(s)}</button>`).join('');
   pintaBotonesIA();
-  const TIT={inf:'📊 Informe de la cartera',not:'📰 Noticias de tus ETF',q:'💬 Pregunta'};
+  const TIT={inf:'📊 Informe de la cartera',not:'📰 Noticias de tus ETF',exp:'🎙️ Qué dicen los expertos',q:'💬 Pregunta'};
   $('iaOut').innerHTML=c.hist.map(h=>`<div class="card mt"><div class="iacab"><b>${TIT[h.tipo]||''}</b><span class="mut small">${new Date(h.t).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span><button class="x" data-del="${h.id}" aria-label="Borrar">✕</button></div>
-    ${h.q?`<div class="iaq">${esc(h.q)}</div>`:''}<div class="iares">${mdIA(h.texto)}</div>
-    ${h.titulares&&h.titulares.length?`<details><summary>Ver los ${h.titulares.length} titulares</summary><ul class="iatit">${h.titulares.map(t=>`<li>${/^https:\/\//.test(t.link||'')?`<a href="${esc(t.link)}" target="_blank" rel="noopener">${esc(t.titulo)}</a>`:esc(t.titulo)}<span>${esc([t.fuente,t.fecha].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul></details>`:''}
+    ${h.q?`<div class="iaq">${esc(h.q)}</div>`:''}<div class="iares">${citasIA(mdIA(h.texto),h.titulares)}</div>
+    ${h.titulares&&h.titulares.length?`<details><summary>Ver las ${h.titulares.length} fuentes</summary><ul class="iatit">${h.titulares.map((t,i)=>`<li>${h.tipo==='exp'?'<b>['+(i+1)+']</b> ':''}${/^https:\/\//.test(t.link||'')?`<a href="${esc(t.link)}" target="_blank" rel="noopener">${esc(t.titulo)}</a>`:esc(t.titulo)}<span>${esc([t.fuente,t.fecha].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul></details>`:''}
     <div class="iapie">${h.temas?'Temas: '+esc(h.temas.join(', '))+' · ':''}${esc((h.modelo||'').replace(/^@cf\/[^/]+\//,''))} · Texto generado por IA: puede equivocarse.</div></div>`).join('');
 }
 $('iaInf').onclick=()=>pedirIA('inf');
 $('iaNot').onclick=()=>pedirIA('not');
+$('iaExp').onclick=()=>pedirIA('exp');
 $('iaAsk').onclick=()=>{const q=$('iaQ').value.trim();if(!q)return toast('Escribe una pregunta',1);pedirIA('q',q)};
 $('iaSug').onclick=e=>{const b=e.target.closest('[data-q]');if(!b||iaOcupado)return;$('iaQ').value=b.dataset.q;pedirIA('q',b.dataset.q)};
 $('iaOut').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;const c=IA();c.hist=c.hist.filter(h=>h.id!==b.dataset.del);save();renderIA()};
