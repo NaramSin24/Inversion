@@ -170,6 +170,13 @@ body.ocu #apoImp,body.ocu #sNuc{-webkit-text-security:disc}
 .xcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 18px}
 .nota{font-size:12px;color:var(--mut);margin:8px 0 0}
 .spark{margin-top:10px}
+/* Miedo y codicia */
+.fg{display:flex;align-items:center;gap:14px}
+.fg svg{width:150px;flex:none}
+.fg .val{font-size:34px;font-weight:700;font-family:var(--serif);line-height:1}
+.fgc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.fgc div{background:var(--card2);border-radius:10px;padding:6px 4px;text-align:center;font-size:11px;color:var(--mut)}
+.fgc b{display:block;font-size:15px;color:var(--tx);font-variant-numeric:tabular-nums}
 /* Asistente (IA) */
 textarea{width:100%;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;font-size:16px;resize:vertical;margin-top:10px;display:block}
 .iacab{display:flex;align-items:center;gap:8px}.iacab b{flex:1}.iacab .x{border:0;background:none;color:var(--mut);padding:2px 6px;font-size:16px}
@@ -205,6 +212,7 @@ details>summary{cursor:pointer;color:var(--act);font-weight:600;font-size:13px;m
   <section id="vCar" class="view on">
     <div class="card" id="hero"></div>
     <div class="card mt" id="mesCard" style="cursor:pointer"></div>
+    <div class="card" id="fgCard" style="display:none"></div>
     <div class="between small mut" style="margin-top:10px;padding:0 4px"><span id="cotTxt"></span><button class="link fit" id="cotBtn">↻ Cotizaciones</button></div>
     <div class="row mt"><button id="actualizar" class="pri">Actualizar valores</button><button id="addAct" class="fit">+ Inversión</button></div>
     <div class="card mt"><div class="between"><h2>Núcleo indexado</h2><span class="mut small num" id="nucTot"></span></div><div id="nucleo"></div></div>
@@ -591,7 +599,7 @@ function renderCar(){
     <div class="sub num">Invertido ${eur0(costo)} · <b style="white-space:nowrap">${g>=0?'+':'−'}${eur0(Math.abs(g))}${costo?' ('+pct(g*100/costo)+')':''}</b></div>
     <div class="mix">${inv>0?vis.map(a=>`<i style="width:${num(a.valor)*100/inv}%;background:${colorDe(a)}"></i>`).join(''):''}</div>
     <div class="leg">${inv>0?vis.map(a=>`<span><span style="color:${colorDe(a)}">■</span> ${esc(a.ticker||a.nombre)} ${pct(num(a.valor)*100/inv,0)}</span>`).join(''):''}</div>`;
-  renderRent();renderExpo();renderFisc();renderPat();
+  renderRent();renderExpo();renderFisc();renderPat();renderMiedo();
   const ns=grupo('nucleo'),so=suma(ns,a=>a.objetivo);
   $('nucTot').textContent=eur(nuc);
   $('nucleo').innerHTML=(ns.length?ns.map(a=>filaActivo(a,nuc)).join(''):'<div class="mut small mt">Añade tus ETF con "+ Inversión".</div>')
@@ -1629,9 +1637,38 @@ function extraContexto(){const L=[],P=patrimonio(),R=rentReal(),T=twr(),E=exposi
   if(PATRI().length){L.push(`\nBienes y deudas (patrimonio neto ${f2(P.neto)} €):`);for(const x of PATRI())L.push(`- ${x.nombre} (${x.tipo}): ${x.tipo==='deuda'?'debe '+f2(x.valor)+' €'+(num(x.cuota)?', cuota '+f2(x.cuota)+' €/mes':'')+(num(x.tin)?', '+x.tin+' % TIN':''):'vale '+f2(x.valor)+' €'}`)}
   if(R.F&&R.r!=null)L.push(`\nRentabilidad anual real (TIR, con fechas de aportación): ${(R.r*100).toFixed(2)} %; en todo el periodo desde ${R.desde}: ${(R.periodo*100).toFixed(2)} %.`);
   if(T&&T.dias>=7)L.push(`Rentabilidad de la cartera (TWR) desde ${T.desde}: ${((T.anual??T.tot)*100).toFixed(2)} %${T.anual==null?'':' anual'}.`);
+  if(S.fg&&typeof S.fg.score==='number')L.push(`\nÍndice de miedo y codicia de CNN (bolsa de EE. UU.): ${Math.round(S.fg.score)} de 100 (${fgBanda(S.fg.score)[2]}); hace una semana ${Math.round(S.fg.semana)}, hace un mes ${Math.round(S.fg.mes)}.`);
   if(E.tot>0){const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`${n} ${(v*100/E.tot).toFixed(1)} %`).join(', ');
     L.push(`\nExposición aproximada de lo invertido por países: ${top(E.R)}.`);L.push(`Por sectores: ${top(E.X)}.`)}
   return L}
+
+
+/* =====================================================================
+   MIEDO Y CODICIA (CNN) · se lee a través de tu Worker «ia»
+   ===================================================================== */
+const FG_BANDAS=[[0,25,'Miedo extremo','#e5735f'],[25,45,'Miedo','#f0a36b'],[45,55,'Neutral','#a39d95'],[55,75,'Codicia','#9bc46b'],[75,100,'Codicia extrema','#5cbf69']];
+const fgBanda=v=>FG_BANDAS.find(b=>v<b[1])||FG_BANDAS[4];
+const FG_COMP={market_momentum_sp500:'Impulso del S&P 500',stock_price_strength:'Máximos frente a mínimos',stock_price_breadth:'Amplitud del mercado',put_call_options:'Opciones put/call',market_volatility_vix:'Volatilidad (VIX)',junk_bond_demand:'Demanda de bonos basura',safe_haven_demand:'Demanda de refugio'};
+let fgPidiendo=false;
+async function actualizarMiedo(forzar){const c=IA();if(!c.url||!c.token||fgPidiendo)return;if(!forzar&&S.fg&&Date.now()-(S.fg.pedido||0)<60*6e4)return;
+  fgPidiendo=true;try{const d=await iaSrv('/miedo');if(typeof d.score==='number'){S.fg=Object.assign(d,{pedido:Date.now(),err:''});save()}}
+  catch(e){S.fg=Object.assign(S.fg||{},{pedido:Date.now(),err:e.status===404?'Actualiza el código del Worker ia para ver este índice.':errIA(e)})}
+  finally{fgPidiendo=false;renderMiedo()}}
+function gaugeFG(v){const cx=100,cy=96,r=78,P=x=>{const a=Math.PI*(1-x/100);return[(cx+r*Math.cos(a)).toFixed(1),(cy-r*Math.sin(a)).toFixed(1)]};
+  const arcos=FG_BANDAS.map(([a,b,,col])=>{const[x1,y1]=P(a+.8),[x2,y2]=P(b-.8);return`<path d="M${x1} ${y1} A${r} ${r} 0 0 1 ${x2} ${y2}" stroke="${col}" stroke-width="14" fill="none" stroke-linecap="butt"/>`}).join('');
+  const a=Math.PI*(1-Math.max(0,Math.min(100,v))/100),nx=(cx+(r-20)*Math.cos(a)).toFixed(1),ny=(cy-(r-20)*Math.sin(a)).toFixed(1);
+  return`<svg viewBox="0 0 200 106" role="img" aria-label="Índice ${Math.round(v)} de 100">${arcos}<line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="var(--tx)" stroke-width="4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="6" fill="var(--tx)"/></svg>`}
+function renderMiedo(){const c=IA(),f=S.fg;const el=$('fgCard');
+  if(!c.url||!c.token){el.style.display='none';return}el.style.display='block';
+  if(!f||typeof f.score!=='number'){el.innerHTML=`<h2>Miedo y codicia</h2><div class="nota">${f&&f.err?esc(f.err):'Cargando el índice de CNN…'}</div>`;return}
+  const b=fgBanda(f.score),cmp=(t,v)=>v==null?'':`<div>${t}<b style="color:${fgBanda(v)[3]}">${Math.round(v)}</b></div>`;
+  const fecha=f.t?new Date(f.t).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  el.innerHTML=`<div class="between"><h2>Miedo y codicia</h2><button class="link fit" id="fgAct">↻</button></div>
+    <div class="fg mt">${gaugeFG(f.score)}<div><div class="val" style="color:${b[3]}">${Math.round(f.score)}</div><div style="font-weight:700;margin-top:4px">${b[2]}</div><div class="mut small">de 0 (miedo) a 100 (euforia)</div></div></div>
+    <div class="fgc">${cmp('Ayer',f.cierre)}${cmp('1 semana',f.semana)}${cmp('1 mes',f.mes)}${cmp('1 año',f.ano)}</div>
+    ${f.comp&&Object.keys(f.comp).length?`<details><summary>Los 7 indicadores</summary>${Object.entries(f.comp).map(([k,x])=>`<div class="kv"><span>${esc(FG_COMP[k]||k)}</span><b style="color:${fgBanda(x.score)[3]}">${fgBanda(x.score)[2]}</b></div>`).join('')}</details>`:''}
+    <div class="nota">Índice de CNN sobre el ánimo de la bolsa de EE. UU.${fecha?' · '+esc(fecha):''}. Mide cómo está el mercado, no adónde va.${f.err?' (No se pudo actualizar: '+esc(f.err)+')':''}</div>`;
+  $('fgAct').onclick=e=>{e.stopPropagation();actualizarMiedo(true)}}
 
 /* ---------- Navegación ---------- */
 function show(v){if(v==='vGas'&&G().cfg.conectado&&Date.now()-(G().cfg.ult||0)>30*6e4)setTimeout(()=>sincronizar(false),50);document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('cfgBtn').classList.toggle('on',v==='vAju');renderAll();scrollTo(0,0)}
@@ -1676,9 +1713,9 @@ function pintaOjo(){$('ojo').innerHTML=oculto?OJO_OFF:OJO_ON;$('ojo').setAttribu
 $('ojo').onclick=()=>{oculto=!oculto;try{localStorage.setItem('inversion_ocultar',oculto?'1':'0')}catch(e){}pintaOjo();renderAll()};
 function renderAll(){renderLock();pintaOjo();renderCar();renderCot();if($('vApo').classList.contains('on'))renderApo();if($('vSim').classList.contains('on'))renderSim();if($('vGas').classList.contains('on'))renderGas();if($('vIA').classList.contains('on'))renderIA();if($('vAju').classList.contains('on'))renderSync();$('verTxt').textContent=APP_VER}
 
-load();normGastos();const MOD_INICIO=S.mod||0;renderAll();arrancarSync(MOD_INICIO).finally(()=>actualizarCotizaciones(false));
+load();normGastos();const MOD_INICIO=S.mod||0;renderAll();arrancarSync(MOD_INICIO).finally(()=>{actualizarCotizaciones(false);actualizarMiedo(false)});
 if(G().cfg.conectado&&Date.now()-(G().cfg.ult||0)>30*6e4)setTimeout(()=>sincronizar(false),1500);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;syncAlVolver().finally(()=>{if(!S.cot||Date.now()-S.cot>5*60000)actualizarCotizaciones(false)})});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;syncAlVolver().finally(()=>{if(!S.cot||Date.now()-S.cot>5*60000)actualizarCotizaciones(false);actualizarMiedo(false)})});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 </script>
 </body>

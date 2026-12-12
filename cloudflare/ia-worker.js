@@ -42,6 +42,23 @@ export default {
     }
     if (!env.APP_TOKEN || req.headers.get('X-Llave') !== env.APP_TOKEN) return json({ error: 'Llave incorrecta' }, 401);
 
+    // Índice de miedo y codicia de CNN (dato público, sin API oficial)
+    if (ruta === '/miedo') {
+      try {
+        const r = await fetch('https://production.dataviz.cnn.io/index/fearandgreed/graphdata', {
+          headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15', 'Accept': 'application/json', 'Referer': 'https://edition.cnn.com/', 'Origin': 'https://edition.cnn.com' },
+          cf: { cacheTtl: 1800, cacheEverything: true },
+        });
+        if (!r.ok) return json({ error: 'CNN no responde (' + r.status + ')' }, 502);
+        const d = await r.json(), f = d.fear_and_greed || {};
+        if (typeof f.score !== 'number') return json({ error: 'CNN ha cambiado el formato' }, 502);
+        const comp = {};
+        for (const k of ['market_momentum_sp500', 'stock_price_strength', 'stock_price_breadth', 'put_call_options', 'market_volatility_vix', 'junk_bond_demand', 'safe_haven_demand'])
+          if (d[k] && typeof d[k].score === 'number') comp[k] = { score: d[k].score, rating: d[k].rating || '' };
+        return json({ score: f.score, rating: f.rating || '', t: f.timestamp || '', cierre: f.previous_close, semana: f.previous_1_week, mes: f.previous_1_month, ano: f.previous_1_year, comp });
+      } catch (e) { return json({ error: 'No se pudo leer el índice de CNN' }, 502); }
+    }
+
     // Copia cifrada para sincronizar dispositivos
     if (ruta === '/datos') {
       if (!env.DATOS) return json({ error: 'Falta el enlace KV con el nombre DATOS en el Worker ia' }, 500);
