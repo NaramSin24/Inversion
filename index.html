@@ -169,6 +169,9 @@ body.ocu #apoImp,body.ocu #sNuc{-webkit-text-security:disc}
 .xb em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--mut)}
 .xcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 18px}
 .nota{font-size:12px;color:var(--mut);margin:8px 0 0}
+#pNeto .bigN{font-size:28px;font-weight:700;font-family:var(--serif);margin:4px 0 8px}
+#pNeto .barN{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--card2);margin-top:10px}
+#pNeto .barN i{display:block;height:100%}
 .spark{margin-top:10px}
 /* Miedo y codicia */
 .fg{display:flex;align-items:center;gap:14px}
@@ -232,6 +235,7 @@ details>summary{cursor:pointer;color:var(--act);font-weight:600;font-size:13px;m
   <!-- PATRIMONIO (privado) -->
   <section id="vPat" class="view">
     <div class="card" id="pHero"></div>
+    <div class="card" id="pNeto"></div>
     <div class="card mt"><div class="between"><h2>Cartera de inversión</h2><button class="link fit" id="pVerCar">Ver cartera ›</button></div><div id="pInv"></div></div>
     <div class="card"><div class="between"><h2>Cuentas y liquidez</h2><span class="mut small num" id="ctaTot"></span></div><div id="cuentas"></div>
       <div class="row mt"><button class="sm" id="addCta">+ Cuenta</button></div></div>
@@ -629,13 +633,22 @@ function renderPat(){
   const inv=suma(S.activos,a=>a.valor),costo=suma(S.activos,a=>a.invertido),liq=suma(S.cuentas,c=>c.saldo),g=inv-costo;
   const gc=S.gastos&&S.gastos.cfg||{},bb=gc.conectado&&gc.saldo!=null?num(gc.saldo):null,bi=bienesTot(),de=deudasTot(),tot=inv+liq+(bb||0)+bi;
   const nuc=suma(grupo('nucleo'),a=>a.valor),sat=suma(grupo('satelite'),a=>a.valor);
-  const w=x=>tot>0?Math.max(0,x)*100/tot:0;
-  $('pHero').innerHTML=`<h3 style="color:#ffffffcc">${bi||de?'Patrimonio neto':'Patrimonio total'}</h3><div class="big num">${eur(tot-de)}</div>
-    <div class="sub num">Invertido ${eur0(costo)} · vale ${eur0(inv)} · <b style="white-space:nowrap">${g>=0?'+':'−'}${eur0(Math.abs(g))}${costo?' ('+pct(g*100/costo)+')':''}</b></div>
-    ${bb!=null?`<div class="sub num" style="margin-top:2px">Cuentas ${eur0(liq)} · BBVA día a día ${eur0(bb)}${gc.saldoF?' <span style="opacity:.75">('+new Date(gc.saldoF).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+')</span>':''}</div>`:''}
-    ${bi||de?`<div class="sub num" style="margin-top:2px">${bi?'Bienes '+eur0(bi):''}${bi&&de?' · ':''}${de?'Deudas −'+eur0(de):''}</div>`:''}
-    <div class="mix">${tot?`<i style="width:${w(nuc)}%;background:#FF7A1A"></i><i style="width:${w(sat)}%;background:#FFC08A"></i><i style="width:${w(liq)}%;background:#ffffffaa"></i>${bb!=null?`<i style="width:${w(bb)}%;background:#bdb6ad"></i>`:''}${bi?`<i style="width:${w(bi)}%;background:#7d756c"></i>`:''}`:''}</div>
-    <div class="leg"><span>■ Inversión ${tot?pct(w(nuc),0):''}</span>${sat?`<span style="color:#FFC08A">■ Satélite ${pct(w(sat),0)}</span>`:''}<span>□ Ahorro ${tot?pct(w(liq),0):''}</span>${bb!=null?`<span style="color:#d6d1ca">■ BBVA ${pct(w(bb),0)}</span>`:''}${bi?`<span style="color:#b5ada3">■ Bienes ${pct(w(bi),0)}</span>`:''}</div>`;
+  // Patrimonio líquido: lo que se puede convertir en dinero rápido (cartera, cuentas y BBVA)
+  const liquido=inv+liq+(bb||0),w=x=>liquido>0?Math.max(0,x)*100/liquido:0;
+  $('pHero').innerHTML=`<h3 style="color:#ffffffcc">Patrimonio líquido</h3><div class="big num">${eur(liquido)}</div>
+    <div class="sub num">Cartera ${eur0(inv)} · <b style="white-space:nowrap">${g>=0?'+':'−'}${eur0(Math.abs(g))}${costo?' ('+pct(g*100/costo)+')':''}</b></div>
+    <div class="sub num" style="margin-top:2px">Cuentas ${eur0(liq)}${bb!=null?` · BBVA día a día ${eur0(bb)}${gc.saldoF?' <span style="opacity:.75">('+new Date(gc.saldoF).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+')</span>':''}`:''}</div>
+    <div class="mix">${liquido?`<i style="width:${w(nuc)}%;background:#FF7A1A"></i><i style="width:${w(sat)}%;background:#FFC08A"></i><i style="width:${w(liq)}%;background:#ffffffaa"></i>${bb!=null?`<i style="width:${w(bb)}%;background:#bdb6ad"></i>`:''}`:''}</div>
+    <div class="leg"><span style="color:#FF8A3D">■ Indexada ${liquido?pct(w(nuc),0):''}</span>${sat?`<span style="color:#FFC08A">■ Satélite ${pct(w(sat),0)}</span>`:''}<span>□ Cuentas ${liquido?pct(w(liq),0):''}</span>${bb!=null?`<span style="color:#d6d1ca">■ BBVA ${pct(w(bb),0)}</span>`:''}</div>`;
+  // Patrimonio neto total: lo líquido más la vivienda y otros bienes, menos las deudas
+  const bruto=liquido+bi,neto=bruto-de;
+  $('pNeto').innerHTML=`<h2>Patrimonio neto total</h2><div class="bigN num">${eur(neto)}</div>
+    <div class="kv"><span>Patrimonio líquido</span><b class="num">${eur(liquido)}</b></div>
+    <div class="kv"><span>Vivienda y otros bienes</span><b class="num">${bi?'+'+eur(bi):'—'}</b></div>
+    <div class="kv"><span>Deudas (hipoteca, préstamos)</span><b class="num ${de?'down':''}">${de?'−'+eur(de):'—'}</b></div>
+    ${bruto>0?`<div class="barN"><i style="width:${(liquido*100/bruto).toFixed(1)}%;background:var(--ac)"></i><i style="width:${(bi*100/bruto).toFixed(1)}%;background:#7d756c"></i></div>
+    <div class="between small mut" style="margin-top:6px"><span>Líquido ${pct(liquido*100/bruto,0)}</span><span>Bienes ${pct(bi*100/bruto,0)}</span></div>`:''}
+    ${!bi&&!de?'<div class="nota">Añade la vivienda y la hipoteca en «Bienes y deudas» para ver tu patrimonio neto completo.</div>':''}`;
   $('pInv').innerHTML=S.activos.length?`<div class="kv"><span>Valor actual</span><b class="num">${eur(inv)}</b></div><div class="kv"><span>Ganancia</span><b class="num ${g>=0?'up':'down'}">${g>=0?'+':'−'}${eur(Math.abs(g))}${costo?' ('+pct(g*100/costo)+')':''}</b></div>`:'<div class="mut small">Sin inversiones todavía.</div>';
   $('ctaTot').textContent=eur(liq);
   $('cuentas').innerHTML=S.cuentas.length?S.cuentas.map(c=>`<div class="as" data-c="${c.id}"><div class="top"><span class="dot" style="background:var(--card2);border:1px solid var(--line)"></span>
@@ -857,7 +870,7 @@ function renderCot(){
 }
 
 /* ---------- Ajustes ---------- */
-const APP_VER='20 · 12 dic 2026';
+const APP_VER='21 · 13 dic 2026';
 async function compartir(blob,nombre,tipo){const file=new File([blob],nombre,{type:tipo});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombre});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -1420,7 +1433,7 @@ $('bdDel').onclick=()=>{if(!confirm('¿Borrar '+bdAct.nombre+'?'))return;S.patri
    ===================================================================== */
 // Cada vez que se guarda, se apunta el valor del día (una foto por día)
 function fotoDiaria(){if(!S.activos||!S.activos.length)return;const P=patrimonio();if(!P.inv&&!P.costo)return;if(!Array.isArray(S.hist))S.hist=[];
-  const f=hoyISO(),reg={f,v:+P.inv.toFixed(2),c:+P.costo.toFixed(2),p:+P.neto.toFixed(2)},u=S.hist[S.hist.length-1];
+  const f=hoyISO(),reg={f,v:+P.inv.toFixed(2),c:+P.costo.toFixed(2),p:+P.neto.toFixed(2),l:+(P.inv+P.liq+P.bb).toFixed(2)},u=S.hist[S.hist.length-1];
   if(u&&u.f===f)Object.assign(u,reg);else if(!u||u.f<f)S.hist.push(reg);if(S.hist.length>4000)S.hist.splice(0,S.hist.length-4000)}
 function flujos(){const ids=new Set(S.activos.map(a=>a.id)),ap=S.aportes.filter(p=>ids.has(p.act)&&num(p.imp)>0&&p.fecha);
   const reg=suma(ap,p=>p.imp),inv=suma(S.activos,a=>a.invertido),sin=Math.max(0,inv-reg);
@@ -1571,7 +1584,7 @@ async function informePDF(modo='todo'){const solo=modo==='cartera';
   y=42;
   const P=patrimonio(),g=P.inv-P.costo;
   h2('Resumen');
-  if(!solo)fila('Patrimonio neto',eP(P.neto));fila(solo?'Valor de la cartera':'Inversiones',eP(P.inv));fila('Dinero invertido',eP(P.costo));fila('Ganancia',(g>=0?'+':'-')+eP(Math.abs(g))+(P.costo?' ('+pP(g*100/P.costo)+')':''),g<0);
+  if(!solo){fila('Patrimonio líquido',eP(P.inv+P.liq+P.bb));fila('Patrimonio neto total',eP(P.neto))}fila(solo?'Valor de la cartera':'Inversiones',eP(P.inv));fila('Dinero invertido',eP(P.costo));fila('Ganancia',(g>=0?'+':'-')+eP(Math.abs(g))+(P.costo?' ('+pP(g*100/P.costo)+')':''),g<0);
   if(!solo){fila('Cuentas y liquidez',eP(P.liq));if(P.bb)fila('Cuenta del día a día (BBVA)',eP(P.bb));if(P.bi)fila('Bienes',eP(P.bi));if(P.de)fila('Deudas','-'+eP(P.de),true)}
   const R=rentReal(),T=twr();
   h2('Rentabilidad');
@@ -1651,6 +1664,7 @@ $('syBajar').onclick=()=>{$('syFrase').onchange();syncBajar(true,0)};
 
 /* Más contexto para el asistente */
 function extraContexto(){const L=[],P=patrimonio(),R=rentReal(),T=twr(),E=exposicion();
+  L.push(`\nPatrimonio líquido (cartera + cuentas + BBVA): ${f2(P.inv+P.liq+P.bb)} €.`);
   if(PATRI().length){L.push(`\nBienes y deudas (patrimonio neto ${f2(P.neto)} €):`);for(const x of PATRI())L.push(`- ${x.nombre} (${x.tipo}): ${x.tipo==='deuda'?'debe '+f2(x.valor)+' €'+(num(x.cuota)?', cuota '+f2(x.cuota)+' €/mes':'')+(num(x.tin)?', '+x.tin+' % TIN':''):'vale '+f2(x.valor)+' €'}`)}
   if(R.F&&R.r!=null)L.push(`\nRentabilidad anual real (TIR, con fechas de aportación): ${(R.r*100).toFixed(2)} %; en todo el periodo desde ${R.desde}: ${(R.periodo*100).toFixed(2)} %.`);
   if(T&&T.dias>=7)L.push(`Rentabilidad de la cartera (TWR) desde ${T.desde}: ${((T.anual??T.tot)*100).toFixed(2)} %${T.anual==null?'':' anual'}.`);
