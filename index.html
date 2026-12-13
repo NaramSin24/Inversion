@@ -423,6 +423,10 @@ details>summary{cursor:pointer;color:var(--act);font-weight:600;font-size:13px;m
   <label for="bdTipo">Tipo</label><select id="bdTipo"><option value="inmueble">🏠 Inmueble</option><option value="vehiculo">🚗 Vehículo</option><option value="otro">📦 Otro bien</option><option value="deuda">💳 Deuda o préstamo</option></select>
   <label for="bdNom">Nombre</label><input id="bdNom" placeholder="Piso, coche, hipoteca…">
   <label for="bdVal" id="bdValL">Valor aproximado (€)</label><input id="bdVal" type="number" inputmode="decimal">
+  <div id="bdAuto" style="display:none">
+    <label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--tx);margin-top:12px"><input type="checkbox" id="bdAutoOn" style="width:auto"> Actualizar el valor solo con el índice de precios del INE (Comunitat Valenciana)</label>
+    <div id="bdAutoF" style="display:none"><label for="bdRefF">¿De cuándo es ese valor?</label><input id="bdRefF" type="month"></div>
+  </div>
   <div id="bdDeu" class="row"><div><label for="bdCuo">Cuota mensual (€)</label><input id="bdCuo" type="number" inputmode="decimal"></div><div><label for="bdTin">Interés (% TIN)</label><input id="bdTin" type="number" inputmode="decimal" step="0.05"></div></div>
   <p class="nota" id="bdNota"></p>
   <div class="row mt"><button class="dan fit" id="bdDel">Borrar</button><button class="pri" id="bdSave">Guardar</button></div>
@@ -648,7 +652,8 @@ function renderPat(){
     <div class="kv"><span>Deudas (hipoteca, préstamos)</span><b class="num ${de?'down':''}">${de?'−'+eur(de):'—'}</b></div>
     ${bruto>0?`<div class="barN"><i style="width:${(liquido*100/bruto).toFixed(1)}%;background:var(--ac)"></i><i style="width:${(bi*100/bruto).toFixed(1)}%;background:#7d756c"></i></div>
     <div class="between small mut" style="margin-top:6px"><span>Líquido ${pct(liquido*100/bruto,0)}</span><span>Bienes ${pct(bi*100/bruto,0)}</span></div>`:''}
-    ${!bi&&!de?'<div class="nota">Añade la vivienda y la hipoteca en «Bienes y deudas» para ver tu patrimonio neto completo.</div>':''}`;
+    ${!bi&&!de?'<div class="nota">Añade la vivienda y la hipoteca en «Bienes y deudas» para ver tu patrimonio neto completo.</div>':''}
+    ${PATRI().some(x=>x.tipo==='inmueble')?`<div class="aviso" style="margin-top:10px">🏠 <b>Valor de la vivienda orientativo.</b> ${AVISO_VIV} Con ese margen, tu patrimonio neto sería de unos <b>${eur0(neto-.15*suma(PATRI().filter(x=>x.tipo==='inmueble'),x=>x.valor))}</b>.</div>`:''}`;
   $('pInv').innerHTML=S.activos.length?`<div class="kv"><span>Valor actual</span><b class="num">${eur(inv)}</b></div><div class="kv"><span>Ganancia</span><b class="num ${g>=0?'up':'down'}">${g>=0?'+':'−'}${eur(Math.abs(g))}${costo?' ('+pct(g*100/costo)+')':''}</b></div>`:'<div class="mut small">Sin inversiones todavía.</div>';
   $('ctaTot').textContent=eur(liq);
   $('cuentas').innerHTML=S.cuentas.length?S.cuentas.map(c=>`<div class="as" data-c="${c.id}"><div class="top"><span class="dot" style="background:var(--card2);border:1px solid var(--line)"></span>
@@ -870,7 +875,7 @@ function renderCot(){
 }
 
 /* ---------- Ajustes ---------- */
-const APP_VER='21 · 13 dic 2026';
+const APP_VER='22 · 13 dic 2026';
 async function compartir(blob,nombre,tipo){const file=new File([blob],nombre,{type:tipo});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombre});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -1408,25 +1413,47 @@ function renderBienes(){const L=PATRI(),bi=bienesTot(),de=deudasTot();
   $('bdTot').textContent=L.length?eur(bi-de):'';
   $('bienes').innerHTML=L.length?L.slice().sort((a,b)=>(a.tipo==='deuda')-(b.tipo==='deuda')).map(x=>{const d=x.tipo==='deuda';
     return `<div class="as" data-bd="${x.id}"><div class="top"><span style="font-size:20px;width:22px;text-align:center">${ICO_BD[x.tipo]||'📦'}</span>
-      <div class="nm"><b>${esc(x.nombre)}</b><span>${d?[num(x.cuota)?eur0(x.cuota)+'/mes':'',num(x.tin)?pct(x.tin,2)+' TIN':'',txtMeses(mesesDeuda(x))].filter(Boolean).join(' · '):({inmueble:'Inmueble',vehiculo:'Vehículo',otro:'Otro bien'}[x.tipo]||'')}</span></div>
+      <div class="nm"><b>${esc(x.nombre)}</b><span>${d?[num(x.cuota)?eur0(x.cuota)+'/mes':'',num(x.tin)?pct(x.tin,2)+' TIN':'',txtMeses(mesesDeuda(x))].filter(Boolean).join(' · '):(x.auto?txtIPV(x):({inmueble:'Inmueble',vehiculo:'Vehículo',otro:'Otro bien'}[x.tipo]||''))}</span></div>
       <div class="vl"><b class="num ${d?'down':''}">${d?'−':''}${eur(x.valor)}</b></div></div></div>`}).join('')
     :'<div class="mut small mt">Añade tu vivienda, el coche o lo que debas (préstamos, hipoteca) para ver tu patrimonio neto real.</div>'}
 let bdAct=null;
 function abrirBD(id,tipo){bdAct=id?PATRI().find(x=>x.id===id):null;const x=bdAct||{tipo};
   $('bdTit').textContent=id?x.nombre:tipo==='deuda'?'Nueva deuda':'Nuevo bien';$('bdDel').style.display=id?'block':'none';
-  $('bdTipo').value=x.tipo||'inmueble';$('bdNom').value=x.nombre||'';$('bdVal').value=x.valor??'';$('bdCuo').value=x.cuota??'';$('bdTin').value=x.tin??'';pintaBD();$('bdModal').classList.add('on')}
-function pintaBD(){const d=$('bdTipo').value==='deuda';$('bdDeu').style.display=d?'flex':'none';
-  $('bdValL').textContent=d?'Lo que queda por pagar (€)':'Valor aproximado hoy (€)';
+  $('bdTipo').value=x.tipo||'inmueble';$('bdNom').value=x.nombre||'';$('bdVal').value=(x.auto?x.ref:x.valor)??'';$('bdAutoOn').checked=!!x.auto;$('bdRefF').value=x.refF||hoyISO().slice(0,7);$('bdRefF').max=hoyISO().slice(0,7);$('bdCuo').value=x.cuota??'';$('bdTin').value=x.tin??'';pintaBD();$('bdModal').classList.add('on')}
+function pintaBD(){const d=$('bdTipo').value==='deuda',inm=$('bdTipo').value==='inmueble',au=inm&&$('bdAutoOn').checked;$('bdDeu').style.display=d?'flex':'none';
+  $('bdAuto').style.display=inm?'block':'none';$('bdAutoF').style.display=au?'block':'none';
+  $('bdValL').textContent=d?'Lo que queda por pagar (€)':au?'Valor de partida (€), por ejemplo el de BBVA Valora o una tasación':'Valor aproximado hoy (€)';
   const n=d?mesesDeuda({valor:$('bdVal').value,cuota:$('bdCuo').value,tin:$('bdTin').value}):null;
-  $('bdNota').textContent=d?(n!=null?'Con esa cuota, '+txtMeses(n)+'.':'Pon la cuota y el interés para saber cuánto te queda.'):'Pon un valor realista de venta, no lo que pagaste. Actualízalo de vez en cuando.'}
-for(const id of ['bdTipo','bdVal','bdCuo','bdTin'])$(id).oninput=pintaBD;
+  $('bdNota').textContent=d?(n!=null?'Con esa cuota, '+txtMeses(n)+'.':'Pon la cuota y el interés para saber cuánto te queda.'):inm?(au?'La app irá subiendo o bajando este valor cada trimestre según el precio de la vivienda en la Comunitat Valenciana. '+AVISO_VIV:'Pon un valor realista de venta, no lo que pagaste. '+AVISO_VIV):'Pon un valor realista de venta, no lo que pagaste. Actualízalo de vez en cuando.'}
+for(const id of ['bdTipo','bdVal','bdCuo','bdTin','bdAutoOn'])$(id).oninput=pintaBD;$('bdAutoOn').onchange=pintaBD;
 $('addBien').onclick=()=>abrirBD(null,'inmueble');$('addDeuda').onclick=()=>abrirBD(null,'deuda');
 $('bdClose').onclick=()=>$('bdModal').classList.remove('on');
 $('bienes').onclick=e=>{const r=e.target.closest('[data-bd]');if(r)abrirBD(r.dataset.bd)};
 $('bdSave').onclick=()=>{const nom=$('bdNom').value.trim();if(!nom)return toast('Ponle nombre',1);
-  const d={tipo:$('bdTipo').value,nombre:nom,valor:num($('bdVal').value),cuota:num($('bdCuo').value),tin:num($('bdTin').value)};
-  if(bdAct)Object.assign(bdAct,d);else PATRI().push(Object.assign({id:nid('b')},d));save();$('bdModal').classList.remove('on');renderAll();toast('Guardado')};
+  const au=$('bdTipo').value==='inmueble'&&$('bdAutoOn').checked;
+  const d={tipo:$('bdTipo').value,nombre:nom,valor:num($('bdVal').value),cuota:num($('bdCuo').value),tin:num($('bdTin').value),auto:au,ref:au?num($('bdVal').value):'',refF:au?($('bdRefF').value||hoyISO().slice(0,7)):''};
+  const obj=bdAct?Object.assign(bdAct,d):(PATRI().push(Object.assign({id:nid('b')},d)),PATRI()[PATRI().length-1]);aplicarIPV();save();if(au)actualizarIPV(true);$('bdModal').classList.remove('on');renderAll();toast('Guardado')};
 $('bdDel').onclick=()=>{if(!confirm('¿Borrar '+bdAct.nombre+'?'))return;S.patri=PATRI().filter(x=>x!==bdAct);save();$('bdModal').classList.remove('on');renderAll()};
+
+
+/* =====================================================================
+   VIVIENDA · valor actualizado con el Índice de Precios de Vivienda del INE
+   ===================================================================== */
+const AVISO_VIV='Las valoraciones automáticas, como las de los bancos o los portales, suelen quedar por encima de lo que luego se paga al vender: para ir sobre seguro, cuenta con un 15 % menos.';
+let ipvPidiendo=false;
+const trimDe=ym=>{const [a,m]=(ym||'').split('-').map(Number);return a&&m?{anio:a,q:Math.floor((m-1)/3)+1}:null};
+function indiceEn(serie,t){if(!serie||!serie.length)return null;let r=serie[0];for(const x of serie){if(x.anio<t.anio||(x.anio===t.anio&&x.q<=t.q))r=x}return r}
+function aplicarIPV(){const se=S.ipv&&S.ipv.serie;for(const x of PATRI()){if(!x.auto)continue;x.ref=num(x.ref)||num(x.valor);
+  if(!se||!se.length){x.valor=x.ref;continue}const t=trimDe(x.refF)||{anio:9999,q:4},i0=indiceEn(se,t),i1=se[se.length-1];
+  x.var=i0&&i0.v?i1.v/i0.v-1:0;x.valor=Math.round(x.ref*(1+x.var));x.ipvQ=i1.q+'T '+i1.anio}}
+function txtIPV(x){const p=x.var?(x.var>=0?'+':'−')+pct(Math.abs(x.var*100))+' ':'';const f=x.refF?x.refF.split('-').reverse().join('/'):'';
+  const viejo=x.refF&&(Date.now()-new Date(x.refF+'-15'))/864e5>365;
+  return `INE ${x.ipvQ||'(pendiente)'} · ${p}desde ${f}${viejo?' · ⚠️ compáralo con BBVA Valora':''}`}
+async function actualizarIPV(forzar){if(!PATRI().some(x=>x.auto))return;const c=IA();if(!c.url||!c.token||ipvPidiendo)return;
+  if(!forzar&&S.ipv&&Date.now()-(S.ipv.pedido||0)<7*864e5){aplicarIPV();return}
+  ipvPidiendo=true;try{const d=await iaSrv('/vivienda?zona=valenciana');if(Array.isArray(d.serie)&&d.serie.length){S.ipv={serie:d.serie,nombre:d.nombre,pedido:Date.now()};aplicarIPV();save();renderAll()}}
+  catch(e){if(e.status===404)toast('Para actualizar la vivienda con el INE, pega el código nuevo del Worker ia',1)}
+  finally{ipvPidiendo=false}}
 
 /* =====================================================================
    RENTABILIDAD REAL · TIR (XIRR) con tus aportaciones y TWR con fotos diarias
@@ -1744,7 +1771,7 @@ function pintaOjo(){$('ojo').innerHTML=oculto?OJO_OFF:OJO_ON;$('ojo').setAttribu
 $('ojo').onclick=()=>{oculto=!oculto;try{localStorage.setItem('inversion_ocultar',oculto?'1':'0')}catch(e){}pintaOjo();renderAll()};
 function renderAll(){renderLock();pintaOjo();renderCar();renderCot();if($('vApo').classList.contains('on'))renderApo();if($('vSim').classList.contains('on'))renderSim();if($('vGas').classList.contains('on'))renderGas();if($('vIA').classList.contains('on'))renderIA();if($('vAju').classList.contains('on'))renderSync();$('verTxt').textContent=APP_VER}
 
-load();normGastos();const MOD_INICIO=S.mod||0;renderAll();arrancarSync(MOD_INICIO).finally(()=>{actualizarCotizaciones(false);actualizarMiedo(false)});
+load();normGastos();const MOD_INICIO=S.mod||0;renderAll();arrancarSync(MOD_INICIO).finally(()=>{actualizarCotizaciones(false);actualizarMiedo(false);actualizarIPV(false)});
 if(G().cfg.conectado&&Date.now()-(G().cfg.ult||0)>30*6e4)setTimeout(()=>sincronizar(false),1500);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;syncAlVolver().finally(()=>{if(!S.cot||Date.now()-S.cot>5*60000)actualizarCotizaciones(false);actualizarMiedo(false)})});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});

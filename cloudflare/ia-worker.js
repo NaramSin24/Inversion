@@ -59,6 +59,31 @@ export default {
       } catch (e) { return json({ error: 'No se pudo leer el índice de CNN' }, 502); }
     }
 
+    // Índice de Precios de Vivienda del INE (trimestral, por comunidad autónoma)
+    if (ruta === '/vivienda') {
+      const zona = (new URL(req.url).searchParams.get('zona') || 'valenciana').toLowerCase();
+      for (const tabla of [76201, 25171]) {
+        try {
+          const r = await fetch(`https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/${tabla}?nult=80`, { headers: { 'User-Agent': 'Mozilla/5.0 (MiInversion)', 'Accept': 'application/json' }, cf: { cacheTtl: 86400, cacheEverything: true } });
+          if (!r.ok) continue;
+          const d = await r.json();
+          if (!Array.isArray(d)) continue;
+          const sin = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+          const e = d.find(x => { const n = sin(x.Nombre); return n.includes(sin(zona)) && n.includes('general') && n.includes('indice') && !n.includes('variaci'); });
+          if (!e || !Array.isArray(e.Data)) continue;
+          const PER = { 19: 1, 20: 2, 21: 3, 22: 4 };
+          const serie = e.Data.filter(x => typeof x.Valor === 'number').map(x => {
+            let q = PER[x.FK_Periodo];
+            if (!q && x.Fecha) q = Math.floor(new Date(x.Fecha).getUTCMonth() / 3) + 1;
+            return { anio: x.Anyo, q, v: x.Valor };
+          }).filter(x => x.anio && x.q).sort((a, b) => a.anio - b.anio || a.q - b.q);
+          if (serie.length < 2) continue;
+          return json({ nombre: e.Nombre, tabla, serie });
+        } catch (e) { /* prueba la siguiente tabla */ }
+      }
+      return json({ error: 'No se pudo leer el índice del INE' }, 502);
+    }
+
     // Copia cifrada para sincronizar dispositivos
     if (ruta === '/datos') {
       if (!env.DATOS) return json({ error: 'Falta el enlace KV con el nombre DATOS en el Worker ia' }, 500);
