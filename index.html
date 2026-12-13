@@ -568,7 +568,7 @@ const eur=(n,d)=>oculto?'••••\u00a0€':(+n||0).toLocaleString('es-ES',{
 const eur0=n=>eur(n,0);
 const pct=(n,d)=>(+n||0).toLocaleString('es-ES',{minimumFractionDigits:d??1,maximumFractionDigits:d??1})+' %';
 const signo=n=>(n>0?'+':n<0?'−':'')+eur(Math.abs(n));
-function toast(m,err){const t=$('toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2400)}
+function toast(m,err){const t=$('toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',Math.max(2400,String(m).length*60))}
 const COLORES=['--c1','--c2','--c3','--c4','--c5','--c6','--c7','--c8'];
 
 /* ---------- Datos (solo en este móvil) ---------- */
@@ -875,7 +875,7 @@ function renderCot(){
 }
 
 /* ---------- Ajustes ---------- */
-const APP_VER='22 · 13 dic 2026';
+const APP_VER='23 · 13 dic 2026';
 async function compartir(blob,nombre,tipo){const file=new File([blob],nombre,{type:tipo});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombre});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -956,19 +956,32 @@ async function srv(ruta,metodo='GET',cuerpo){const c=G().cfg;if(!c.url||!c.token
     const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.detalle||j.error||('Error '+r.status));e.codigo=j.error;e.status=r.status;throw e}return j}
   finally{clearTimeout(t)}}
 let sincronizando=false;
+const hoyLocal=()=>new Date().toLocaleDateString('sv');
+const AUTO_CADA=6*3600e3;
+// BBVA solo deja unas pocas consultas al día por permiso: la app actualiza sola como mucho cada 6 h
+function autoSync(){const c=G().cfg;return c.conectado&&c.limite!==hoyLocal()&&Date.now()-Math.max(c.intento||0,c.ult||0)>AUTO_CADA}
+const esLimite=e=>e&&(e.status===429||/HUB046|accesses exceeded|ASPSP_RATE_LIMIT/i.test(e.message||''));
+function avisoLimite(){toast('BBVA solo permite unas pocas consultas al día y hoy ya se han gastado. Se actualizará solo mañana, o renueva el permiso: ··· → Conexión → Renovar permiso BBVA',1)}
 async function sincronizar(manual){
   const c=G().cfg;if(!c.url||!c.token){if(manual){toast('Primero configura la conexión con el banco');abrirConexion()}return}
-  if(sincronizando)return;sincronizando=true;$('gSync').textContent='Actualizando…';$('gSync').disabled=true;
+  if(sincronizando)return;
+  if(!manual&&c.limite===hoyLocal())return;
+  sincronizando=true;$('gSync').textContent='Actualizando…';$('gSync').disabled=true;c.intento=Date.now();save();
   try{
     const p=await srv('/ping');c.conectado=p.conectado;c.valido=p.valido_hasta;c.cuentas=p.cuentas||[];ajustaCuenta();
     if(!p.conectado){if(manual)toast('Falta autorizar BBVA: ··· → Conexión → Conectar',1);return}
     if(!c.cuenta){if(c.cuentas.length===1)ajustaCuenta(c.cuentas[0]);else{toast('Elige qué cuenta de BBVA quieres seguir');abrirConexion();return}}
-    const s=await srv('/saldo?cuenta='+encodeURIComponent(c.cuenta));const cu=(s.cuentas||[])[0];if(cu&&cu.saldo!=null){c.saldo=cu.saldo;c.saldoF=Date.now()}
+    // 1.º los movimientos (lo importante), 2.º el saldo
     const desde=c.ult?new Date(c.ult-12*864e5).toISOString().slice(0,10):new Date(Date.now()-90*864e5).toISOString().slice(0,10);
     const r=await srv('/movimientos?desde='+desde+'&cuenta='+encodeURIComponent(c.cuenta));const n=fusionar(r.movimientos||[],desde);
-    c.ult=Date.now();save();
-    if(manual||n)toast(n?n+' movimiento'+(n>1?'s':'')+' nuevo'+(n>1?'s':''):'Todo al día');
-  }catch(e){if(manual||e.status===401)toast(e.status===401?'La llave no coincide con la del servidor':'No se pudo actualizar: '+e.message,1)}
+    c.ult=Date.now();if(c.limite)c.limite=null;save();
+    let sinSaldo=false;
+    try{const s=await srv('/saldo?cuenta='+encodeURIComponent(c.cuenta));const cu=(s.cuentas||[])[0];if(cu&&cu.saldo!=null){c.saldo=cu.saldo;c.saldoF=Date.now()}save()}
+    catch(e){if(esLimite(e)){c.limite=hoyLocal();save();sinSaldo=true}else throw e}
+    if(manual||n)toast((n?n+' movimiento'+(n>1?'s':'')+' nuevo'+(n>1?'s':''):'Movimientos al día')+(sinSaldo?' · el saldo no se ha podido actualizar (límite diario de BBVA)':''));
+  }catch(e){
+    if(esLimite(e)){const ya=c.limite===hoyLocal();c.limite=hoyLocal();save();if(manual||!ya)avisoLimite()}
+    else if(manual||e.status===401)toast(e.status===401?'La llave no coincide con la del servidor':'No se pudo actualizar: '+e.message,1)}
   finally{sincronizando=false;$('gSync').textContent='↻ Actualizar';$('gSync').disabled=false;renderGas();renderCar()}}
 // Mezcla lo que llega del banco sin duplicar y conservando tus categorías
 function fusionar(lista,desde){const M=G().movs;let nuevos=0;const llegan=new Set(lista.map(m=>'b:'+m.id));
@@ -1000,6 +1013,7 @@ function renderGas(){
   const dif=pa.gas?(gas-pa.gas)*100/pa.gas:null;
   $('gRes').innerHTML=`<div class="mesnav"><button id="gPrev">‹</button><div style="text-align:center"><h2>${nombreMes(m)}</h2>${rangoDe(m)?`<div class="mut small">${rangoDe(m)}</div>`:''}</div><button id="gNext" ${m>=mesHoy()?'disabled style="opacity:.3"':''}>›</button></div>
     ${c.saldo!=null?`<div class="between mt"><span class="mut small">Saldo BBVA</span><b class="num">${eur(c.saldo)}</b></div><div class="mut small" style="text-align:right">${c.saldoF?'actualizado '+new Date(c.saldoF).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div>`:''}
+    ${c.limite===hoyLocal()?`<div class="aviso mt">⏳ Hoy ya se han gastado las consultas diarias que permite BBVA. Los movimientos se actualizarán solos mañana, o al <b>renovar el permiso</b> (··· → Conexión).</div>`:''}
     <div class="gkpi"><div><span>Gastado</span><b class="down">${eur(gas)}</b></div><div><span>Ingresado</span><b class="up">${eur(ing)}</b></div><div><span>Ahorro</span><b class="${ing-gas>=0?'up':'down'}">${signo(ing-gas)}</b></div></div>
     ${dif!=null?`<div class="mut small" style="margin-top:8px">${dif>=0?'▲':'▼'} ${pct(Math.abs(dif),0)} de gasto respecto a ${MESES[+ant.slice(5,7)-1]}${m===mesHoy()?' (mes en curso)':''}</div>`:''}`;
   $('gPrev').onclick=()=>cambiaMes(-1);$('gNext').onclick=()=>{if(m<mesHoy())cambiaMes(1)};
@@ -1203,15 +1217,15 @@ $('cnPing').onclick=async()=>{$('cnUrl').onchange();const res=$('cnRes');res.tex
     G().cfg.conectado=p.conectado;G().cfg.valido=p.valido_hasta;G().cfg.cuentas=p.cuentas||[];save();pintaCon()}
   catch(e){res.innerHTML='❌ '+esc(e.status===401?'El servidor responde, pero la llave no coincide. Revisa APP_TOKEN en Cloudflare.':e.name==='AbortError'?'El servidor no contesta. Revisa la dirección.':/Failed to fetch|Load failed|NetworkError/i.test(e.message)?'No se puede llegar al servidor. Revisa la dirección (y que el código del Worker esté guardado).':e.message)}};
 $('cnGo').onclick=async()=>{$('cnUrl').onchange();const res=$('cnRes');res.textContent='Preparando la conexión…';
-  try{const r=await srv('/conectar','POST',{banco:'BBVA',pais:'ES',dias:180});esperandoBanco=Date.now();
+  try{const r=await srv('/conectar','POST',{banco:'BBVA',pais:'ES',dias:180});esperandoBanco=Date.now();validoAntes=G().cfg.conectado?G().cfg.valido:null;
     res.innerHTML='Se abre BBVA. Autoriza y, cuando veas «¡Conectado!», vuelve aquí.<br><a href="'+esc(r.url)+'" target="_blank" rel="noopener">Si no se abre, toca aquí</a>';window.open(r.url,'_blank')}
   catch(e){res.innerHTML='❌ '+esc(e.codigo==='banco'?'No encuentro BBVA en la lista del servicio.':e.message)}};
 $('cnOff').onclick=async()=>{if(!confirm('¿Desconectar BBVA? Dejarán de llegar movimientos (los que ya tienes se quedan).'))return;
   try{await srv('/desconectar','POST')}catch(e){}Object.assign(G().cfg,{conectado:false,valido:null,cuentas:[]});save();pintaCon();toast('Desconectado')};
-let esperandoBanco=0;
+let esperandoBanco=0,validoAntes=null;
 document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;
-  if(esperandoBanco&&Date.now()-esperandoBanco<3600e3){try{const p=await srv('/ping');if(p.conectado){esperandoBanco=0;Object.assign(G().cfg,{conectado:true,valido:p.valido_hasta,cuentas:p.cuentas||[]});save();pintaCon();toast('✅ BBVA conectado');sincronizar(false)}}catch(e){}}
-  else if($('vGas').classList.contains('on')&&G().cfg.conectado&&Date.now()-(G().cfg.ult||0)>30*6e4)sincronizar(false)});
+  if(esperandoBanco&&Date.now()-esperandoBanco<3600e3){try{const p=await srv('/ping');if(p.conectado&&(!validoAntes||p.valido_hasta!==validoAntes)){const nuevo=!!validoAntes;esperandoBanco=0;validoAntes=null;Object.assign(G().cfg,{conectado:true,valido:p.valido_hasta,cuentas:p.cuentas||[],limite:null,intento:0});save();pintaCon();toast(nuevo?'✅ Permiso de BBVA renovado':'✅ BBVA conectado');sincronizar(true)}}catch(e){}}
+  else if($('vGas').classList.contains('on')&&autoSync())sincronizar(false)});
 
 /* ---------- Categorías y reglas ---------- */
 function abrirCats(){pintaCatsEd();$('ctModal').classList.add('on')}
@@ -1729,7 +1743,7 @@ function renderMiedo(){const c=IA(),f=S.fg;const el=$('fgCard');
   $('fgAct').onclick=e=>{e.stopPropagation();actualizarMiedo(true)}}
 
 /* ---------- Navegación ---------- */
-function show(v){if(v==='vGas'&&G().cfg.conectado&&Date.now()-(G().cfg.ult||0)>30*6e4)setTimeout(()=>sincronizar(false),50);document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('cfgBtn').classList.toggle('on',v==='vAju');renderAll();scrollTo(0,0)}
+function show(v){if(v==='vGas'&&autoSync())setTimeout(()=>sincronizar(false),50);document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('cfgBtn').classList.toggle('on',v==='vAju');renderAll();scrollTo(0,0)}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
 $('cfgBtn').onclick=()=>show('vAju');$('pVerCar').onclick=()=>show('vCar');
 /* ---------- Bloqueo con Face ID (llave de acceso del iPhone) + código de reserva ----------
@@ -1772,7 +1786,7 @@ $('ojo').onclick=()=>{oculto=!oculto;try{localStorage.setItem('inversion_ocultar
 function renderAll(){renderLock();pintaOjo();renderCar();renderCot();if($('vApo').classList.contains('on'))renderApo();if($('vSim').classList.contains('on'))renderSim();if($('vGas').classList.contains('on'))renderGas();if($('vIA').classList.contains('on'))renderIA();if($('vAju').classList.contains('on'))renderSync();$('verTxt').textContent=APP_VER}
 
 load();normGastos();const MOD_INICIO=S.mod||0;renderAll();arrancarSync(MOD_INICIO).finally(()=>{actualizarCotizaciones(false);actualizarMiedo(false);actualizarIPV(false)});
-if(G().cfg.conectado&&Date.now()-(G().cfg.ult||0)>30*6e4)setTimeout(()=>sincronizar(false),1500);
+if(autoSync())setTimeout(()=>sincronizar(false),1500);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;syncAlVolver().finally(()=>{if(!S.cot||Date.now()-S.cot>5*60000)actualizarCotizaciones(false);actualizarMiedo(false)})});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 </script>
