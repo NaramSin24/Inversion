@@ -845,12 +845,22 @@ async function cotizar(sym){const j=await getJSON('https://query1.finance.yahoo.
   const m=j&&j.chart&&j.chart.result&&j.chart.result[0]&&j.chart.result[0].meta;if(!m||!m.regularMarketPrice)return null;
   return{precio:m.regularMarketPrice,prev:m.chartPreviousClose||m.previousClose||0,t:(m.regularMarketTime||0)*1000,mon:m.currency||''}}
 // Busca el símbolo de Yahoo a partir del ticker o el ISIN, prefiriendo Xetra (en euros)
+// Pasa un precio de otra divisa (p. ej. USD de una acción del Nasdaq) a euros con el cambio de Yahoo
+async function aEuros(q){if(!q||!q.mon||q.mon==='EUR')return q;
+  let m=q.mon,f=1;if(m==='GBp'||m==='GBX'){m='GBP';f=0.01}
+  const fx=await cotizar('EUR'+m+'=X');if(!fx||!fx.precio)return null;const k=f/fx.precio;
+  return{precio:+(q.precio*k).toFixed(4),prev:q.prev?+(q.prev*k).toFixed(4):0,t:q.t,mon:'EUR',orig:q.mon}}
+// Busca el símbolo de Yahoo a partir del ticker o el ISIN, prefiriendo Xetra (en euros); si no hay en euros, usa la cotización original convertida a euros
 async function resolver(a){
   const cands=[a.yahoo,a.ticker&&a.ticker+'.DE'].filter(Boolean);
   for(const c of cands){const q=await cotizar(c);if(q&&q.mon==='EUR')return[c,q]}
+  const otros=[];
   for(const q of [a.isin,a.ticker].filter(Boolean)){const j=await getJSON('https://query1.finance.yahoo.com/v1/finance/search?quotesCount=10&newsCount=0&q='+encodeURIComponent(q));
     const qs=(j&&j.quotes||[]).filter(x=>x.symbol);const pref=qs.find(x=>/\.DE$/.test(x.symbol))||qs.find(x=>/\.(MI|AS|PA|F|SG|MU)$/.test(x.symbol))||qs[0];
-    if(pref){const c=await cotizar(pref.symbol);if(c&&c.mon==='EUR')return[pref.symbol,c]}}
+    if(pref){const c=await cotizar(pref.symbol);if(c&&c.mon==='EUR')return[pref.symbol,c];if(c)otros.push([pref.symbol,c])}}
+  // Valores que solo cotizan en dólares u otra divisa (acciones americanas): se convierten a euros
+  const prueba=[...[a.yahoo,a.ticker].filter(Boolean).map(s=>[s,null]),...otros];
+  for(const [s,c0] of prueba){const c=c0||await cotizar(s);const e=c&&await aEuros(c);if(e)return[s,e]}
   return[null,null];
 }
 let cotEnCurso=false;
@@ -875,7 +885,7 @@ function renderCot(){
 }
 
 /* ---------- Ajustes ---------- */
-const APP_VER='23 · 13 dic 2026';
+const APP_VER='24 · 19 dic 2026';
 async function compartir(blob,nombre,tipo){const file=new File([blob],nombre,{type:tipo});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombre});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
